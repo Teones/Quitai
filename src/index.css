@@ -1,0 +1,18 @@
+:root {
+  --fundo: #12151b;
+  --texto: #ffffff;
+  --verde: #3ddc84;
+
+  color-scheme: dark;
+  font-family: 'Manrope Variable', system-ui, sans-serif;
+  background: var(--fundo);
+  color: var(--texto);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}

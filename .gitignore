@@ -1,0 +1,36 @@
+# Rascunho e dados reais: nunca versionar
+referencia/
+*.xls*
+*.ods
+*.csv
+quitai-backup*.json
+
+# Segredos
+.env*
+*serviceAccount*.json
+*service-account*.json
+*.pem
+*.key
+
+# Dependências e saída de build
+node_modules/
+dist/
+dev-dist/
+coverage/
+*.tsbuildinfo
+
+# Firebase
+.firebase/
+*-debug.log
+
+# Logs, editor e sistema
+*.log
+*.local
+.vscode/
+.idea/
+.DS_Store
+*.sw?
+
+# Instruções locais do assistente
+CLAUDE.md
+.claude/
