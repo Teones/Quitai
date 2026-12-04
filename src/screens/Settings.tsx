@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import type { Account } from '../account/useAccount.ts'
 import type { AppData } from '../data/appData.ts'
 import type { Status } from '../data/status.ts'
 import { currentInvoice, type Bank } from '../domain/cycle.ts'
@@ -6,6 +7,7 @@ import type { IsoDate } from '../domain/dates.ts'
 import { parseCents, type Cents } from '../domain/money.ts'
 import { SubHeader } from '../ui/SubHeader.tsx'
 import ui from '../ui/ui.module.css'
+import { AccountSection } from './AccountSection.tsx'
 import { DataSection } from './DataSection.tsx'
 import { ItemEditor } from './ItemEditor.tsx'
 import { ItemRow } from './ItemRow.tsx'
@@ -15,6 +17,7 @@ import styles from './Settings.module.css'
 interface Props {
   data: AppData
   status: Status
+  account: Account
   today: IsoDate
   /** Abre direto o cadastro de um banco novo. */
   startWithBank: boolean
@@ -38,7 +41,7 @@ function bankInfo(bank: Bank) {
   return `Fecha dia ${bank.cycle.closingDay} · vence dia ${bank.cycle.dueDay}`
 }
 
-export function Settings({ data, status, today, startWithBank, onChange, onRestore, onBack }: Props) {
+export function Settings({ data, status, account, today, startWithBank, onChange, onRestore, onBack }: Props) {
   const [form, setForm] = useState<ItemForm | null>(() => (startWithBank ? openForm(data, 'bank') : null))
   const [tolerance, setTolerance] = useState(() => toText(data.tolerance))
 
@@ -106,14 +109,7 @@ export function Settings({ data, status, today, startWithBank, onChange, onResto
 
         <DataSection data={data} today={today} onRestore={restore} />
 
-        <span className={ui.rotulo}>Conta</span>
-        <div className={styles.conta}>
-          <strong>Sem conta</strong>
-          <span role="status" style={{ color: status.color }}>
-            {status.text}
-          </span>
-          <span className={ui.rotulo}>Se limpar o navegador ou perder o aparelho, os dados se perdem.</span>
-        </div>
+        <AccountSection account={account} status={status} />
       </main>
     </>
   )

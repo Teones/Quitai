@@ -24,6 +24,8 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
+        // Endereços do login do Firebase não podem cair na página do app.
+        navigateFallbackDenylist: [/^\/__\//],
       },
     }),
   ],

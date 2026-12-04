@@ -54,19 +54,6 @@
   width: 90px;
 }
 
-.conta {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 12px 14px;
-  border-radius: 14px;
-  background: var(--cartao);
-}
-
-.conta [role='status'] {
-  font-size: 12px;
-}
-
 .erro {
   font-size: 13px;
   color: var(--erro);

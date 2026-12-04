@@ -1,4 +1,6 @@
 import { useCallback, useState } from 'react'
+import { startView } from './account/startView.ts'
+import { useAccount, type LoadAuth } from './account/useAccount.ts'
 import type { AppData } from './data/appData.ts'
 import type { Repository } from './data/repository.ts'
 import { statusLabel } from './data/status.ts'
@@ -16,6 +18,7 @@ import { noFilters, type HomeFilters } from './screens/homeView.ts'
 import { PurchaseEditor, type Editing } from './screens/PurchaseEditor.tsx'
 import { Settings } from './screens/Settings.tsx'
 import { SimulateScreen } from './screens/SimulateScreen.tsx'
+import { Welcome } from './screens/Welcome.tsx'
 import { UndoToast } from './ui/UndoToast.tsx'
 
 interface Undo {
@@ -25,7 +28,14 @@ interface Undo {
   previous: Purchase[]
 }
 
-export function App({ repository, example = false }: { repository: Repository; example?: boolean }) {
+interface Props {
+  repository: Repository
+  example?: boolean
+  loadAuth?: LoadAuth
+}
+
+export function App({ repository, example = false, loadAuth = null }: Props) {
+  const account = useAccount(loadAuth)
   const { data, update, status, loadFailed } = useAppData(repository)
   const today = useToday()
   const [screen, setScreen] = useState<SubScreen | null>(null)
@@ -41,7 +51,9 @@ export function App({ repository, example = false }: { repository: Repository; e
       </p>
     )
   }
-  if (!data) return <p className="mensagem">Carregando…</p>
+  const view = startView(account)
+  if (!data || view === 'loading') return <p className="mensagem">Carregando…</p>
+  if (view === 'welcome') return <Welcome account={account} />
   const label = statusLabel(status, example)
 
   function back() {
@@ -107,6 +119,7 @@ export function App({ repository, example = false }: { repository: Repository; e
       <Settings
         data={data}
         status={label}
+        account={account}
         today={today}
         startWithBank={screen === 'newBank'}
         onChange={changeSettings}
