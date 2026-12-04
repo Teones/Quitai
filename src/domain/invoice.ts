@@ -126,7 +126,7 @@ export function chargeText(person: string, invoice: Month, entries: Entry[], ban
   let where = monthLabel(invoice)
   if (bank) where += ` (${bank})`
   return [
-    `Oi, ${person}! Suas compras em aberto na fatura de ${where}:`,
+    `Oi, ${person}! Segue os valores em aberto na fatura de ${where}:`,
     '',
     ...open.map(chargeLine),
     '',

@@ -6,12 +6,16 @@ import { useAppData } from './data/useAppData.ts'
 import { useToday } from './data/useToday.ts'
 import { currentInvoice } from './domain/cycle.ts'
 import type { Month } from './domain/dates.ts'
+import type { Entry } from './domain/invoice.ts'
+import { markPaid } from './domain/payments.ts'
 import type { Purchase } from './domain/purchase.ts'
-import { ComingSoon } from './screens/ComingSoon.tsx'
+import { chargeFor } from './screens/charge.ts'
+import { ChargeScreen } from './screens/ChargeScreen.tsx'
 import { Home, type SubScreen } from './screens/Home.tsx'
 import { noFilters, type HomeFilters } from './screens/homeView.ts'
 import { PurchaseEditor, type Editing } from './screens/PurchaseEditor.tsx'
 import { Settings } from './screens/Settings.tsx'
+import { SimulateScreen } from './screens/SimulateScreen.tsx'
 import { UndoToast } from './ui/UndoToast.tsx'
 
 interface Undo {
@@ -77,6 +81,13 @@ export function App({ repository, example = false }: { repository: Repository; e
     })
   }
 
+  function paySuggestion(entries: Entry[]) {
+    changePurchases(markPaid(data!.purchases, entries, today), 'Pagamento marcado')
+    // Mostra o que acabou de ser pago.
+    setFilters((f) => ({ ...noFilters, month: f.month, paid: true }))
+    back()
+  }
+
   function savePurchase(next: AppData, invoice: Month) {
     changePurchases(next.purchases, editing ? 'Compra alterada' : 'Gasto salvo')
     // Mostra a fatura onde a compra entrou.
@@ -100,7 +111,23 @@ export function App({ repository, example = false }: { repository: Repository; e
   if (screen === 'new' || editing) {
     return <PurchaseEditor data={data} today={today} editing={editing} onSave={savePurchase} onCancel={back} />
   }
-  if (screen === 'simulate') return <ComingSoon title="Quanto pagar?" onBack={back} />
+  if (screen === 'simulate') {
+    return (
+      <SimulateScreen
+        data={data}
+        today={today}
+        month={filters.month}
+        onMonth={(month) => setFilters((f) => ({ ...f, month }))}
+        onPay={paySuggestion}
+        onBack={back}
+      />
+    )
+  }
+  if (screen === 'charge') {
+    const month = filters.month ?? currentInvoice(data.banks, today)
+    const charge = chargeFor(data, month, filters.personId, filters.bankId)
+    if (charge) return <ChargeScreen text={charge.text} onBack={back} />
+  }
 
   return (
     <>

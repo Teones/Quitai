@@ -193,7 +193,7 @@ describe('fatura', () => {
     const list = abate([installment()], ref('1'), 400, '2026-11-11')
     const entries = filterEntries(entriesIn(list, '2026-11'), { paid: false, personId: 'ana' })
     expect(chargeText('Ana', '2026-11', entries, 'Boreal')).toBe(
-      'Oi, Ana! Suas compras em aberto na fatura de Nov/2026 (Boreal):\n\n• 10/11 · Mercado (1/4): R$ 6,00\n\nTotal que falta: R$ 6,00',
+      'Oi, Ana! Segue os valores em aberto na fatura de Nov/2026 (Boreal):\n\n• 10/11 · Mercado (1/4): R$ 6,00\n\nTotal que falta: R$ 6,00',
     )
   })
 })

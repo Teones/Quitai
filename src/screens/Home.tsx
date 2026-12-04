@@ -1,22 +1,24 @@
 import { useCallback, useState } from 'react'
 import type { AppData } from '../data/appData.ts'
 import type { Status } from '../data/status.ts'
-import { addMonths, monthLabel, type IsoDate } from '../domain/dates.ts'
+import type { IsoDate } from '../domain/dates.ts'
 import { entriesIn } from '../domain/invoice.ts'
 import { formatCents, type Cents } from '../domain/money.ts'
 import { abate, markPaid, removePayment, reopen, type AccountRef } from '../domain/payments.ts'
 import { isPaid, type Purchase, type Scope } from '../domain/purchase.ts'
 import ui from '../ui/ui.module.css'
 import { deletePurchase } from './actions.ts'
+import { chargeFor } from './charge.ts'
 import { FilterSheet } from './FilterSheet.tsx'
 import styles from './Home.module.css'
 import { homeView, type HomeFilters, type Row } from './homeView.ts'
+import { InvoiceNav } from './InvoiceNav.tsx'
 import type { Editing } from './PurchaseEditor.tsx'
 import { PurchaseList } from './PurchaseList.tsx'
 import { PurchaseSheet } from './PurchaseSheet.tsx'
 import { SelectionBar } from './SelectionBar.tsx'
 
-export type SubScreen = 'settings' | 'newBank' | 'new' | 'simulate'
+export type SubScreen = 'settings' | 'newBank' | 'new' | 'simulate' | 'charge'
 
 interface Props {
   data: AppData
@@ -43,6 +45,7 @@ export function Home({ data, status, today, filters, onFilters, onOpen, onEdit, 
   const late = view.late
   const person = data.people.find((p) => p.id === filters.personId)
   const bank = data.banks.find((b) => b.id === filters.bankId)
+  const charge = chargeFor(data, view.month, filters.personId, filters.bankId)
   const picked = view.rows.filter((r) => selected.includes(r.id))
   const menuEntry = entriesIn(data.purchases, view.month).find(
     (e) => menu && e.purchaseId === menu.purchaseId && e.key === menu.key && e.personId === menu.personId,
@@ -120,24 +123,7 @@ export function Home({ data, status, today, filters, onFilters, onOpen, onEdit, 
         </button>
       </header>
 
-      <nav className={styles.fatura}>
-        <button type="button" className={styles.seta} aria-label="Fatura anterior" onClick={() => changeFilters({ month: addMonths(view.month, -1) })}>
-          ‹
-        </button>
-        <div className={styles.mes}>
-          <span style={{ color: view.isCurrent ? 'var(--ok)' : undefined }}>Fatura de {monthLabel(view.month)}</span>
-          {view.isCurrent ? (
-            <span className={styles.selo}>ATUAL</span>
-          ) : (
-            <button type="button" className={styles.voltar} onClick={() => changeFilters({ month: null })}>
-              Voltar pra atual
-            </button>
-          )}
-        </div>
-        <button type="button" className={styles.seta} aria-label="Próxima fatura" onClick={() => changeFilters({ month: addMonths(view.month, 1) })}>
-          ›
-        </button>
-      </nav>
+      <InvoiceNav month={view.month} isCurrent={view.isCurrent} onMonth={(month) => changeFilters({ month })} />
 
       <div className={styles.total}>
         <span>Falta pagar</span>
@@ -189,6 +175,11 @@ export function Home({ data, status, today, filters, onFilters, onOpen, onEdit, 
           {bank && (
             <button type="button" style={{ borderColor: bank.color }} aria-label={`Remover filtro ${bank.name}`} onClick={() => changeFilters({ bankId: '' })}>
               {bank.name} ✕
+            </button>
+          )}
+          {charge && (
+            <button type="button" className={styles.cobranca} onClick={() => onOpen('charge')}>
+              Gerar cobrança de {charge.personName}
             </button>
           )}
         </div>

@@ -1,0 +1,22 @@
+.texto {
+  min-height: 360px;
+  padding: 14px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--cartao);
+  color: inherit;
+  font: inherit;
+  resize: none;
+}
+
+.whatsapp {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  border-radius: 14px;
+  background: var(--ok);
+  color: var(--fundo);
+  font-weight: 700;
+  text-decoration: none;
+}

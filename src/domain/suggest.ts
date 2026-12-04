@@ -7,6 +7,12 @@ export interface Suggestion<T> {
   items: T[]
 }
 
+/** Como se chegou a uma soma: a última conta usada e a soma que havia antes dela. */
+interface Step<T> {
+  item: T
+  previous: Cents
+}
+
 /**
  * "Quanto pagar?": até 3 combinações de contas mais próximas do valor disponível.
  * Pode passar até a tolerância, mas passar pesa três vezes mais que sobrar.
@@ -23,14 +29,24 @@ export function suggestPayments<T>(
   for (const item of items) total += valueOf(item)
   const limit = Math.min(available + tolerance, total)
 
-  // Para cada soma possível, guarda uma lista de contas que chega nela.
-  const sums = new Map<Cents, T[]>([[0, []]])
+  // Guardar só o último passo de cada soma gasta muito menos memória que guardar a lista toda.
+  const steps = new Map<Cents, Step<T> | null>([[0, null]])
   for (const item of items) {
     const value = valueOf(item)
-    for (const [sum, chosen] of Array.from(sums)) {
+    for (const sum of Array.from(steps.keys())) {
       const next = sum + value
-      if (next <= limit && !sums.has(next)) sums.set(next, [item, ...chosen])
+      if (next <= limit && !steps.has(next)) steps.set(next, { item, previous: sum })
     }
+  }
+
+  function itemsOf(sum: Cents) {
+    const chosen: T[] = []
+    let step = steps.get(sum)
+    while (step) {
+      chosen.push(step.item)
+      step = steps.get(step.previous)
+    }
+    return chosen
   }
 
   function distance(sum: Cents) {
@@ -38,9 +54,9 @@ export function suggestPayments<T>(
     return (sum - available) * 3
   }
 
-  return Array.from(sums.keys())
+  return Array.from(steps.keys())
     .filter((sum) => sum > 0)
     .sort((a, b) => distance(a) - distance(b))
     .slice(0, 3)
-    .map((sum) => ({ sum, items: sums.get(sum)! }))
+    .map((sum) => ({ sum, items: itemsOf(sum) }))
 }
