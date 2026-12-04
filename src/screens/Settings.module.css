@@ -195,3 +195,17 @@
   color: var(--erro);
   font-weight: 700;
 }
+
+.atencao {
+  color: var(--atraso);
+  font-size: 14px;
+}
+
+.substituir {
+  min-height: 48px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--erro);
+  color: var(--fundo);
+  font-weight: 700;
+}

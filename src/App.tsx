@@ -81,6 +81,12 @@ export function App({ repository, example = false }: { repository: Repository; e
     })
   }
 
+  function restoreData(next: AppData) {
+    clearUndo()
+    update(() => next)
+    setFilters(noFilters)
+  }
+
   function paySuggestion(entries: Entry[]) {
     changePurchases(markPaid(data!.purchases, entries, today), 'Pagamento marcado')
     // Mostra o que acabou de ser pago.
@@ -104,6 +110,7 @@ export function App({ repository, example = false }: { repository: Repository; e
         today={today}
         startWithBank={screen === 'newBank'}
         onChange={changeSettings}
+        onRestore={restoreData}
         onBack={back}
       />
     )

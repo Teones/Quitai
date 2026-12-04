@@ -6,6 +6,7 @@ import type { IsoDate } from '../domain/dates.ts'
 import { parseCents, type Cents } from '../domain/money.ts'
 import { SubHeader } from '../ui/SubHeader.tsx'
 import ui from '../ui/ui.module.css'
+import { DataSection } from './DataSection.tsx'
 import { ItemEditor } from './ItemEditor.tsx'
 import { ItemRow } from './ItemRow.tsx'
 import { openForm, type ItemForm, type Kind } from './itemForm.ts'
@@ -18,6 +19,7 @@ interface Props {
   /** Abre direto o cadastro de um banco novo. */
   startWithBank: boolean
   onChange: (data: AppData) => void
+  onRestore: (data: AppData) => void
   onBack: () => void
 }
 
@@ -36,7 +38,7 @@ function bankInfo(bank: Bank) {
   return `Fecha dia ${bank.cycle.closingDay} · vence dia ${bank.cycle.dueDay}`
 }
 
-export function Settings({ data, status, today, startWithBank, onChange, onBack }: Props) {
+export function Settings({ data, status, today, startWithBank, onChange, onRestore, onBack }: Props) {
   const [form, setForm] = useState<ItemForm | null>(() => (startWithBank ? openForm(data, 'bank') : null))
   const [tolerance, setTolerance] = useState(() => toText(data.tolerance))
 
@@ -44,6 +46,11 @@ export function Settings({ data, status, today, startWithBank, onChange, onBack 
     setTolerance(text)
     const cents = parseTolerance(text)
     if (cents !== null) onChange({ ...data, tolerance: cents })
+  }
+
+  function restore(next: AppData) {
+    setTolerance(toText(next.tolerance))
+    onRestore(next)
   }
 
   if (form) {
@@ -96,6 +103,8 @@ export function Settings({ data, status, today, startWithBank, onChange, onBack 
           />
         </label>
         {parseTolerance(tolerance) === null && <span className={styles.erro}>Valor inválido.</span>}
+
+        <DataSection data={data} today={today} onRestore={restore} />
 
         <span className={ui.rotulo}>Conta</span>
         <div className={styles.conta}>
