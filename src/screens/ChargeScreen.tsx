@@ -20,7 +20,7 @@ export function ChargeScreen({ text, onBack }: { text: string; onBack: () => voi
   return (
     <>
       <SubHeader title="Cobrança" onBack={onBack} />
-      <main className={ui.corpo}>
+      <main className={`${ui.corpo} rolagem`}>
         <textarea className={styles.texto} aria-label="Texto" readOnly value={text} />
         <button type="button" className={ui.primario} onClick={copy}>
           {label}

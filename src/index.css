@@ -54,3 +54,23 @@ input::placeholder {
   text-align: center;
   color: var(--suave);
 }
+
+/* No PC, a área de rolagem ocupa a janela toda e o conteúdo fica na coluna central. */
+@media (min-width: 481px) {
+  /* Em janelas muito baixas a página também rola; sem isto, apareceria uma barra horizontal. */
+  html {
+    overflow-x: hidden;
+  }
+
+  .rolagem {
+    margin-inline: calc(50% - 50vw);
+    /* Reserva o mesmo espaço dos dois lados, para a barra não tirar o conteúdo do centro. */
+    scrollbar-gutter: stable both-edges;
+  }
+
+  .rolagem.rolagem > :not(img) {
+    width: 100%;
+    max-width: var(--conteudo, calc(var(--largura) - 32px));
+    margin-inline: auto;
+  }
+}

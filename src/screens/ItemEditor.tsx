@@ -54,7 +54,7 @@ export function ItemEditor({ data, initial, invoice, onDone }: Props) {
   return (
     <>
       <SubHeader title={`${action} ${noun}`} back="Cancelar" onBack={back} />
-      <main className={ui.corpo}>
+      <main className={`${ui.corpo} rolagem`}>
         {discard && <DiscardWarning onKeep={() => setDiscard(false)} onDiscard={() => onDone()} />}
 
         <input

@@ -185,7 +185,7 @@ export function Home({ data, status, today, filters, onFilters, onOpen, onEdit, 
         </div>
       )}
 
-      <main className={styles.lista}>
+      <main className={`${styles.lista} rolagem`}>
         {data.banks.length === 0 && (
           <div className={styles.aviso}>
             <strong>Cadastre um banco para começar</strong>

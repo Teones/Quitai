@@ -4,7 +4,7 @@ import styles from './Login.module.css'
 
 export function Welcome({ account }: { account: Account }) {
   return (
-    <main className={styles.entrada}>
+    <main className={`${styles.entrada} rolagem`}>
       <img src="/icone.svg" alt="" width="72" height="72" />
       <h1>
         quita<span>í</span>

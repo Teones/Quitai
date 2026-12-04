@@ -33,3 +33,22 @@
   font-size: 18px;
   overflow-wrap: anywhere;
 }
+
+/* No PC, quem rola é a janela toda, e não só a gaveta. */
+@media (min-width: 481px) {
+  .fundo {
+    overflow-y: auto;
+    scrollbar-gutter: stable both-edges;
+  }
+
+  .fora {
+    flex: 1 0 auto;
+    min-height: 20dvh;
+  }
+
+  .gaveta {
+    flex-shrink: 0;
+    max-height: none;
+    overflow-y: visible;
+  }
+}

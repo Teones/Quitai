@@ -1,4 +1,6 @@
 .entrada {
+  /* Largura do conteúdo no PC: a coluna menos as margens laterais. */
+  --conteudo: calc(var(--largura) - 48px);
   display: flex;
   flex: 1;
   flex-direction: column;

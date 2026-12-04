@@ -77,7 +77,7 @@ export function Settings({ data, status, account, today, startWithBank, onChange
   return (
     <>
       <SubHeader title="Ajustes" onBack={onBack} />
-      <main className={ui.corpo}>
+      <main className={`${ui.corpo} rolagem`}>
         <span className={ui.rotulo}>Pessoas</span>
         {data.people.map((p) => (
           <ItemRow key={p.id} name={p.name} color={p.color} info="Pessoa" onClick={() => edit('person', p.id)} />

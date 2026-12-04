@@ -82,7 +82,7 @@ export function PurchaseEditor({ data, today, editing, onSave, onCancel }: Props
   return (
     <>
       <SubHeader title={editing ? 'Editar compra' : 'Novo gasto'} back="Cancelar" onBack={back} />
-      <main className={ui.corpo}>
+      <main className={`${ui.corpo} rolagem`}>
         {discard && <DiscardWarning onKeep={() => setDiscard(false)} onDiscard={onCancel} />}
         {recurring && <span className={styles.atencao}>As alterações valem desta fatura em diante.</span>}
 

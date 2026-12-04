@@ -56,7 +56,7 @@ export function SimulateScreen({ data, today, month, onMonth, onPay, onBack }: P
           onMonth(next)
         }}
       />
-      <main className={ui.corpo}>
+      <main className={`${ui.corpo} rolagem`}>
         <span className={ui.rotulo}>Quem está pagando</span>
         <div className={styles.pessoas}>
           {data.people.map((p) => (
