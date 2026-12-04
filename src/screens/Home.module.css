@@ -173,12 +173,22 @@
   list-style: none;
 }
 
+.opcoes {
+  width: 44px;
+  align-self: stretch;
+  flex-shrink: 0;
+  border: 0;
+  background: transparent;
+  color: var(--suave);
+  font-size: 22px !important;
+}
+
 .lista li {
   display: flex;
   align-items: center;
   gap: 10px;
   min-height: 64px;
-  padding: 8px 12px;
+  padding: 8px 0 8px 12px;
   border-radius: 16px;
   background: var(--cartao);
 }

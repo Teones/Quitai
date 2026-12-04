@@ -7,8 +7,12 @@ import ui from '../ui/ui.module.css'
 import { FilterSheet } from './FilterSheet.tsx'
 import styles from './Home.module.css'
 import { homeView, type HomeFilters } from './homeView.ts'
+import type { Editing } from './PurchaseEditor.tsx'
+import { PurchaseSheet } from './PurchaseSheet.tsx'
 
 export type SubScreen = 'settings' | 'newBank' | 'new' | 'simulate'
+
+type Row = ReturnType<typeof homeView>['rows'][number]
 
 interface Props {
   data: AppData
@@ -17,11 +21,14 @@ interface Props {
   filters: HomeFilters
   onFilters: (change: Partial<HomeFilters>) => void
   onOpen: (screen: SubScreen) => void
+  onEdit: (editing: Editing) => void
 }
 
-export function Home({ data, status, today, filters, onFilters, onOpen }: Props) {
+export function Home({ data, status, today, filters, onFilters, onOpen, onEdit }: Props) {
   const [sheet, setSheet] = useState(false)
   const closeSheet = useCallback(() => setSheet(false), [])
+  const [menu, setMenu] = useState<Row | null>(null)
+  const closeMenu = useCallback(() => setMenu(null), [])
   const view = homeView(data, filters, today)
   const late = view.late
   const person = data.people.find((p) => p.id === filters.personId)
@@ -142,6 +149,9 @@ export function Home({ data, status, today, filters, onFilters, onOpen }: Props)
                 </span>
               </div>
               <strong>{formatCents(row.value)}</strong>
+              <button type="button" className={styles.opcoes} aria-label={`Opções de ${row.name}`} onClick={() => setMenu(row)}>
+                ⋮
+              </button>
             </li>
           ))}
         </ul>
@@ -154,6 +164,14 @@ export function Home({ data, status, today, filters, onFilters, onOpen }: Props)
       </footer>
 
       {sheet && <FilterSheet data={data} filters={filters} onChange={onFilters} onClose={closeSheet} />}
+      {menu && (
+        <PurchaseSheet
+          name={menu.name}
+          info={`${menu.person} · ${menu.details} · ${formatCents(menu.value)}`}
+          onEdit={() => onEdit({ purchaseId: menu.purchaseId, key: menu.key })}
+          onClose={closeMenu}
+        />
+      )}
     </>
   )
 }

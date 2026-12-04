@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { AppData } from '../data/appData.ts'
 import type { Month } from '../domain/dates.ts'
 import { MAX_ITEM_NAME } from '../domain/settings.ts'
+import { DiscardWarning } from '../ui/DiscardWarning.tsx'
 import { SubHeader } from '../ui/SubHeader.tsx'
 import ui from '../ui/ui.module.css'
 import { ColorPicker } from './ColorPicker.tsx'
@@ -54,19 +55,7 @@ export function ItemEditor({ data, initial, invoice, onDone }: Props) {
     <>
       <SubHeader title={`${action} ${noun}`} back="Cancelar" onBack={back} />
       <main className={ui.corpo}>
-        {discard && (
-          <div className={styles.descartar} role="alertdialog" aria-label="Descartar alterações">
-            <span>Descartar o que foi alterado?</span>
-            <div>
-              <button type="button" className={ui.botao} onClick={() => setDiscard(false)}>
-                Continuar editando
-              </button>
-              <button type="button" className={styles.perigo} onClick={() => onDone()}>
-                Descartar
-              </button>
-            </div>
-          </div>
-        )}
+        {discard && <DiscardWarning onKeep={() => setDiscard(false)} onDiscard={() => onDone()} />}
 
         <input
           className={ui.campo}

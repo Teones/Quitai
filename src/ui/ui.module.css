@@ -63,3 +63,8 @@
   border-radius: 14px;
   background: var(--cartao);
 }
+
+.primario:disabled {
+  background: #5a6070;
+  cursor: default;
+}

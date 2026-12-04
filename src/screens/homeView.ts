@@ -37,6 +37,8 @@ function toRow(data: AppData, entry: Entry, late: boolean) {
   const person = data.people.find((p) => p.id === entry.personId)
   return {
     id: accountId(entry),
+    purchaseId: entry.purchaseId,
+    key: entry.key,
     name: entry.name,
     person: person?.name ?? '?',
     color: person?.color ?? '#A3A9B8',

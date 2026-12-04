@@ -4,18 +4,20 @@ import type { Repository } from './data/repository.ts'
 import { statusLabel } from './data/status.ts'
 import { useAppData } from './data/useAppData.ts'
 import { useToday } from './data/useToday.ts'
+import { currentInvoice } from './domain/cycle.ts'
+import type { Month } from './domain/dates.ts'
 import { ComingSoon } from './screens/ComingSoon.tsx'
 import { Home, type SubScreen } from './screens/Home.tsx'
 import { noFilters, type HomeFilters } from './screens/homeView.ts'
+import { PurchaseEditor, type Editing } from './screens/PurchaseEditor.tsx'
 import { Settings } from './screens/Settings.tsx'
-
-const TITLES = { new: 'Novo gasto', simulate: 'Quanto pagar?' }
 
 export function App({ repository, example = false }: { repository: Repository; example?: boolean }) {
   const { data, update, status, loadFailed } = useAppData(repository)
   const today = useToday()
   const [screen, setScreen] = useState<SubScreen | null>(null)
   const [filters, setFilters] = useState<HomeFilters>(noFilters)
+  const [editing, setEditing] = useState<Editing | null>(null)
 
   if (loadFailed) {
     return (
@@ -26,7 +28,11 @@ export function App({ repository, example = false }: { repository: Repository; e
   }
   if (!data) return <p className="mensagem">Carregando…</p>
   const label = statusLabel(status, example)
-  const back = () => setScreen(null)
+
+  function back() {
+    setScreen(null)
+    setEditing(null)
+  }
 
   function changeSettings(next: AppData) {
     update(() => next)
@@ -36,6 +42,14 @@ export function App({ repository, example = false }: { repository: Repository; e
       const bankExists = next.banks.some((b) => b.id === f.bankId)
       return { ...f, personId: personExists ? f.personId : '', bankId: bankExists ? f.bankId : '' }
     })
+  }
+
+  function savePurchase(next: AppData, invoice: Month) {
+    update(() => next)
+    // Mostra a fatura onde a compra entrou.
+    const month = invoice === currentInvoice(next.banks, today) ? null : invoice
+    setFilters((f) => ({ ...f, month, paid: false }))
+    back()
   }
 
   if (screen === 'settings' || screen === 'newBank') {
@@ -50,7 +64,10 @@ export function App({ repository, example = false }: { repository: Repository; e
       />
     )
   }
-  if (screen) return <ComingSoon title={TITLES[screen]} onBack={back} />
+  if (screen === 'new' || editing) {
+    return <PurchaseEditor data={data} today={today} editing={editing} onSave={savePurchase} onCancel={back} />
+  }
+  if (screen === 'simulate') return <ComingSoon title="Quanto pagar?" onBack={back} />
 
   return (
     <Home
@@ -60,6 +77,7 @@ export function App({ repository, example = false }: { repository: Repository; e
       filters={filters}
       onFilters={(change) => setFilters((f) => ({ ...f, ...change }))}
       onOpen={setScreen}
+      onEdit={setEditing}
     />
   )
 }
