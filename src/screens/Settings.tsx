@@ -18,6 +18,7 @@ interface Props {
   data: AppData
   status: Status
   account: Account
+  onLeave: () => Promise<string>
   today: IsoDate
   /** Abre direto o cadastro de um banco novo. */
   startWithBank: boolean
@@ -41,7 +42,7 @@ function bankInfo(bank: Bank) {
   return `Fecha dia ${bank.cycle.closingDay} · vence dia ${bank.cycle.dueDay}`
 }
 
-export function Settings({ data, status, account, today, startWithBank, onChange, onRestore, onBack }: Props) {
+export function Settings({ data, status, account, onLeave, today, startWithBank, onChange, onRestore, onBack }: Props) {
   const [form, setForm] = useState<ItemForm | null>(() => (startWithBank ? openForm(data, 'bank') : null))
   const [tolerance, setTolerance] = useState(() => toText(data.tolerance))
 
@@ -107,9 +108,9 @@ export function Settings({ data, status, account, today, startWithBank, onChange
         </label>
         {parseTolerance(tolerance) === null && <span className={styles.erro}>Valor inválido.</span>}
 
-        <DataSection data={data} today={today} onRestore={restore} />
+        <DataSection data={data} cloud={account.user !== null} today={today} onRestore={restore} />
 
-        <AccountSection account={account} status={status} />
+        <AccountSection account={account} status={status} onLeave={onLeave} />
       </main>
     </>
   )

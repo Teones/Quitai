@@ -5,6 +5,8 @@ import type { AuthService } from './account/authService.ts'
 import { firebaseConfig } from './account/config.ts'
 import type { LoadAuth } from './account/useAccount.ts'
 import { App } from './App.tsx'
+import type { OpenCloud } from './cloud/cloudStore.ts'
+import { hasPendingErase } from './cloud/copyMarks.ts'
 import { localRepository, memoryRepository, type Repository } from './data/repository.ts'
 import { toIsoDate } from './domain/dates.ts'
 import './index.css'
@@ -17,6 +19,10 @@ function loadFirebaseAuth() {
   return authService
 }
 
+const loadFirestore = () => import('./cloud/firestoreStore.ts')
+
+const openCloud: OpenCloud = (userId) => loadFirestore().then((module) => module.openStore(userId))
+
 async function start() {
   let repository: Repository = localRepository()
   let example = false
@@ -28,9 +34,17 @@ async function start() {
   }
   let loadAuth: LoadAuth = null
   if (!example && firebaseConfig()) loadAuth = loadFirebaseAuth
+  if (loadAuth && hasPendingErase()) {
+    // Ficou uma cópia de conta de uma saída que não terminou.
+    try {
+      await (await loadFirestore()).eraseLeftover()
+    } catch {
+      // Tenta de novo na próxima abertura.
+    }
+  }
   createRoot(document.getElementById('root')!).render(
     <StrictMode>
-      <App repository={repository} example={example} loadAuth={loadAuth} />
+      <App repository={repository} example={example} loadAuth={loadAuth} openCloud={openCloud} />
     </StrictMode>,
   )
 }

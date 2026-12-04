@@ -6,13 +6,14 @@ import styles from './Settings.module.css'
 
 interface Props {
   current: AppData
+  cloud: boolean
   backup: Backup
   onSaveCurrent: () => void
   onConfirm: () => void
   onCancel: () => void
 }
 
-export function RestoreConfirm({ current, backup, onSaveCurrent, onConfirm, onCancel }: Props) {
+export function RestoreConfirm({ current, cloud, backup, onSaveCurrent, onConfirm, onCancel }: Props) {
   const [year, month, day] = backup.date.split('-')
 
   return (
@@ -21,7 +22,8 @@ export function RestoreConfirm({ current, backup, onSaveCurrent, onConfirm, onCa
         O arquivo, de {day}/{month}/{year}, tem {summary(backup.data)}.
       </span>
       <strong className={styles.atencao}>
-        Tudo o que está neste aparelho ({summary(current)}) será apagado e trocado pelo arquivo. Não dá para juntar nem desfazer.
+        Tudo o que está {cloud ? 'na sua conta' : 'neste aparelho'} ({summary(current)}) será apagado e trocado pelo arquivo
+        {cloud && ', em todos os aparelhos'}. Não dá para juntar nem desfazer.
       </strong>
       <button type="button" className={ui.botao} onClick={onSaveCurrent}>
         Antes, baixar backup do que está aqui

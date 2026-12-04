@@ -23,6 +23,7 @@ export type SubScreen = 'settings' | 'newBank' | 'new' | 'simulate' | 'charge'
 interface Props {
   data: AppData
   status: Status
+  cloud: boolean
   today: IsoDate
   filters: HomeFilters
   onFilters: (change: Partial<HomeFilters>) => void
@@ -33,7 +34,7 @@ interface Props {
   onClearUndo: () => void
 }
 
-export function Home({ data, status, today, filters, onFilters, onOpen, onEdit, onPurchases, onClearUndo }: Props) {
+export function Home({ data, status, cloud, today, filters, onFilters, onOpen, onEdit, onPurchases, onClearUndo }: Props) {
   const [sheet, setSheet] = useState(false)
   const closeSheet = useCallback(() => setSheet(false), [])
   const [menu, setMenu] = useState<AccountRef | null>(null)
@@ -189,7 +190,7 @@ export function Home({ data, status, today, filters, onFilters, onOpen, onEdit, 
         {data.banks.length === 0 && (
           <div className={styles.aviso}>
             <strong>Cadastre um banco para começar</strong>
-            <p>Os dados ficam só neste aparelho. Se limpar o navegador ou perder o aparelho, eles se perdem.</p>
+            {!cloud && <p>Os dados ficam só neste aparelho. Se limpar o navegador ou perder o aparelho, eles se perdem.</p>}
             <button type="button" className={ui.primario} onClick={() => onOpen('newBank')}>
               Cadastrar banco
             </button>

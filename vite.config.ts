@@ -29,6 +29,10 @@ export default defineConfig({
       },
     }),
   ],
+  build: {
+    // O Firestore é grande, mas vai num arquivo separado, só para quem usa conta.
+    chunkSizeWarningLimit: 600,
+  },
   test: {
     include: ['src/**/*.test.{ts,tsx}'],
     passWithNoTests: true,

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { isLeaving } from '../cloud/leave.ts'
 import type { AuthService, User } from './authService.ts'
 import { loginMessage } from './loginMessage.ts'
 import type { LoadState } from './startView.ts'
@@ -20,11 +21,20 @@ export function useAccount(load: LoadAuth) {
     if (!load) return
     let active = true
     let stop: (() => void) | undefined
+    let previous: string | null = null
     load().then(
       (loaded) => {
         if (!active) return
         setService(loaded)
         stop = loaded.subscribe((next) => {
+          // Saiu ou trocou de conta em outra aba: recomeça, para soltar a cópia da conta.
+          if (previous && next?.id !== previous && !isLeaving()) location.reload()
+          previous = next?.id ?? null
+          if (next) {
+            // Quem entra deixa de estar no modo "sem conta".
+            localStorage.removeItem(LOCAL_ONLY)
+            setLocalOnly(false)
+          }
           setUser(next)
           setState('ready')
         })
@@ -58,10 +68,9 @@ export function useAccount(load: LoadAuth) {
 
   async function signOut() {
     if (!service) return
-    await service.signOut()
     // Depois de sair, a tela de entrada volta.
     localStorage.removeItem(LOCAL_ONLY)
-    setLocalOnly(false)
+    await service.signOut()
   }
 
   return { available: load !== null, state, user, localOnly, busy, message, signIn, signOut, chooseLocal }

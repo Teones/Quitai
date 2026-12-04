@@ -1,10 +1,9 @@
-import { initializeApp } from 'firebase/app'
 import { connectAuthEmulator, getAuth, GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut } from 'firebase/auth'
 import type { AuthService } from './authService.ts'
-import { firebaseConfig } from './config.ts'
+import { getFirebaseApp } from './firebaseApp.ts'
 
 export function createAuthService(): AuthService {
-  const auth = getAuth(initializeApp(firebaseConfig()!))
+  const auth = getAuth(getFirebaseApp())
   // Só em desenvolvimento: permite testar o login no emulador, sem contas de verdade.
   const emulator = import.meta.env.VITE_AUTH_EMULATOR
   if (import.meta.env.DEV && emulator) connectAuthEmulator(auth, emulator)

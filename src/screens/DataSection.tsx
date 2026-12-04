@@ -9,12 +9,13 @@ import { RestoreConfirm } from './RestoreConfirm.tsx'
 
 interface Props {
   data: AppData
+  cloud: boolean
   today: IsoDate
   onRestore: (data: AppData) => void
 }
 
 /** Backup, exportação e restauração. */
-export function DataSection({ data, today, onRestore }: Props) {
+export function DataSection({ data, cloud, today, onRestore }: Props) {
   const input = useRef<HTMLInputElement>(null)
   const [pending, setPending] = useState<Backup | null>(null)
   const [message, setMessage] = useState('')
@@ -66,6 +67,7 @@ export function DataSection({ data, today, onRestore }: Props) {
       {pending && (
         <RestoreConfirm
           current={data}
+          cloud={cloud}
           backup={pending}
           onSaveCurrent={saveBackup}
           onConfirm={() => restore(pending)}
