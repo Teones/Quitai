@@ -22,6 +22,6 @@ export function App({ repository, openCloud, example = false, loadAuth = null }:
   const view = startView(account)
   if (view === 'loading') return <p className="mensagem">Carregando…</p>
   if (view === 'welcome') return <Welcome account={account} />
-  if (account.user) return <CloudSource key={account.user.id} userId={account.user.id} open={openCloud} account={account} />
+  if (account.user) return <CloudSource key={account.user.id} userId={account.user.id} open={openCloud} repository={repository} account={account} />
   return <LocalSource repository={repository} example={example} account={account} />
 }

@@ -31,8 +31,8 @@ interface Props {
   update: (change: (data: AppData) => AppData) => void
   status: Status
   account: Account
-  /** Sai da conta; devolve o motivo quando não pode. */
-  onLeave: () => Promise<string>
+  /** Sai da conta; devolve false se há algo por enviar. */
+  onLeave: (discardUnsent: boolean) => Promise<boolean>
 }
 
 export function Screens({ data, update, status, account, onLeave }: Props) {

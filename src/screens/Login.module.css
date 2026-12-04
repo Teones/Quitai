@@ -95,12 +95,28 @@
   gap: 8px;
 }
 
+.pergunta {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.pergunta button {
+  min-height: 48px;
+}
+
+.atencao {
+  color: var(--atraso) !important;
+}
+
 .sair button {
   flex: 1;
   min-height: 44px;
 }
 
-.confirmarSaida {
+.apagar {
+  min-height: 48px;
+  padding: 0 14px;
   border: 0;
   border-radius: 14px;
   background: var(--erro);

@@ -23,7 +23,7 @@ export function LoginButton({ account }: { account: Account }) {
       )}
       {account.state === 'failed' && <span className={styles.erro}>O login não carregou. Confira a internet e abra o app de novo.</span>}
       <span className={styles.aviso}>
-        O dono deste app consegue ver, pelo console do Firebase, o que for guardado na nuvem. Com a conta, o que você lançar vai para a nuvem. O que já está neste aparelho sem conta ainda não é enviado: continua guardado aqui.
+        O dono deste app consegue ver, pelo console do Firebase, o que for guardado na nuvem. Com a conta, o que você lançar vai para a nuvem. Se este aparelho já tiver dados, o app pergunta antes de enviar ou apagar qualquer coisa.
       </span>
     </>
   )

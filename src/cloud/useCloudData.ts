@@ -14,6 +14,7 @@ export function useCloudData(open: OpenCloud, userId: string) {
   const [pending, setPending] = useState(false)
   const [writeFailed, setWriteFailed] = useState(false)
   const [lostServer, setLostServer] = useState(false)
+  const [synced, setSynced] = useState(false)
   const online = useOnline()
   const current = useRef<AppData | null>(null)
   const reachedServer = useRef(false)
@@ -40,7 +41,10 @@ export function useCloudData(open: OpenCloud, userId: string) {
         watchSending(opened)
         stop = opened.subscribe(
           (snapshot) => {
-            if (!snapshot.fromCache) reachedServer.current = true
+            if (!snapshot.fromCache) {
+              reachedServer.current = true
+              setSynced(true)
+            }
             setLostServer(snapshot.fromCache && reachedServer.current)
             if (snapshot.data) {
               current.current = snapshot.data
@@ -59,23 +63,26 @@ export function useCloudData(open: OpenCloud, userId: string) {
     }
   }, [open, userId, watchSending])
 
+  /** A promessa devolvida termina quando o servidor confirma a gravação. */
   const update = useCallback(
-    (change: (data: AppData) => AppData) => {
-      if (!store || !current.current) return
+    (change: (data: AppData) => AppData): Promise<void> => {
+      if (!store || !current.current) return Promise.reject(new Error('A conta ainda não abriu'))
       const next = change(current.current)
       const changes = diffData(current.current, next)
-      if (!hasChanges(changes)) return
+      if (!hasChanges(changes)) return Promise.resolve()
       current.current = next
       setData(next)
-      store.write(changes).then(
+      const written = store.write(changes)
+      written.then(
         () => setWriteFailed(false),
         () => setWriteFailed(true),
       )
       watchSending(store)
+      return written
     },
     [store, watchSending],
   )
 
   const status = cloudStatus({ failed: writeFailed, online: online && !lostServer, pending })
-  return { data, update, status, store, loadFailed, needsNetwork }
+  return { data, update, status, store, synced, loadFailed, needsNetwork }
 }

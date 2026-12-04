@@ -28,13 +28,14 @@ async function leaveNow(store: CloudStore | null, signOut: () => Promise<void>) 
   location.reload()
 }
 
-/** Sai sem deixar nada da conta no aparelho. Devolve o motivo quando não pode sair. */
-export async function leaveAccount(store: CloudStore, signOut: () => Promise<void>) {
-  if (!(await sentWithin(store, SEND_LIMIT_MS))) {
-    return 'Há alterações ainda não enviadas. Conecte à internet e espere "Salvo na nuvem" para sair.'
-  }
+/**
+ * Sai sem deixar nada da conta no aparelho. Com alterações não enviadas, só sai se
+ * `discardUnsent` disser que a pessoa aceitou perdê-las; senão devolve false.
+ */
+export async function leaveAccount(store: CloudStore, signOut: () => Promise<void>, discardUnsent = false) {
+  if (!discardUnsent && !(await sentWithin(store, SEND_LIMIT_MS))) return false
   await leaveNow(store, signOut)
-  return ''
+  return true
 }
 
 /** Para quando a conta nem chegou a abrir. */

@@ -22,5 +22,5 @@ export function LocalSource({ repository, example, account }: Props) {
     )
   }
   if (!data) return <p className="mensagem">Carregando…</p>
-  return <Screens data={data} update={update} status={statusLabel(status, example)} account={account} onLeave={async () => ''} />
+  return <Screens data={data} update={update} status={statusLabel(status, example)} account={account} onLeave={async () => true} />
 }

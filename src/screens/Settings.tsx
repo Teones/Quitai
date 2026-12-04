@@ -12,13 +12,14 @@ import { DataSection } from './DataSection.tsx'
 import { ItemEditor } from './ItemEditor.tsx'
 import { ItemRow } from './ItemRow.tsx'
 import { openForm, type ItemForm, type Kind } from './itemForm.ts'
+import { saveBackup } from './saveBackup.ts'
 import styles from './Settings.module.css'
 
 interface Props {
   data: AppData
   status: Status
   account: Account
-  onLeave: () => Promise<string>
+  onLeave: (discardUnsent: boolean) => Promise<boolean>
   today: IsoDate
   /** Abre direto o cadastro de um banco novo. */
   startWithBank: boolean
@@ -110,7 +111,7 @@ export function Settings({ data, status, account, onLeave, today, startWithBank,
 
         <DataSection data={data} cloud={account.user !== null} today={today} onRestore={restore} />
 
-        <AccountSection account={account} status={status} onLeave={onLeave} />
+        <AccountSection account={account} status={status} onLeave={onLeave} onBackup={() => saveBackup(data, today)} />
       </main>
     </>
   )

@@ -1,11 +1,12 @@
 import { useRef, useState, type ChangeEvent } from 'react'
 import type { AppData } from '../data/appData.ts'
-import { backupFileName, backupText, readBackup, type Backup } from '../data/backup.ts'
+import { readBackup, type Backup } from '../data/backup.ts'
 import { csvFileName, csvText } from '../data/csv.ts'
 import type { IsoDate } from '../domain/dates.ts'
 import { downloadFile } from '../ui/download.ts'
 import ui from '../ui/ui.module.css'
 import { RestoreConfirm } from './RestoreConfirm.tsx'
+import { saveBackup } from './saveBackup.ts'
 
 interface Props {
   data: AppData
@@ -20,8 +21,8 @@ export function DataSection({ data, cloud, today, onRestore }: Props) {
   const [pending, setPending] = useState<Backup | null>(null)
   const [message, setMessage] = useState('')
 
-  function saveBackup() {
-    downloadFile(backupFileName(today), backupText(data, today), 'application/json')
+  function saveCurrent() {
+    saveBackup(data, today)
   }
 
   function saveCsv() {
@@ -52,7 +53,7 @@ export function DataSection({ data, cloud, today, onRestore }: Props) {
   return (
     <>
       <span className={ui.rotulo}>Seus dados</span>
-      <button type="button" className={ui.botao} onClick={saveBackup}>
+      <button type="button" className={ui.botao} onClick={saveCurrent}>
         Baixar backup
       </button>
       <button type="button" className={ui.botao} onClick={() => input.current?.click()}>
@@ -69,7 +70,7 @@ export function DataSection({ data, cloud, today, onRestore }: Props) {
           current={data}
           cloud={cloud}
           backup={pending}
-          onSaveCurrent={saveBackup}
+          onSaveCurrent={saveCurrent}
           onConfirm={() => restore(pending)}
           onCancel={() => setPending(null)}
         />
