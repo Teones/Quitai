@@ -55,6 +55,6 @@ export function removalError(
   purchases: Purchase[],
 ): RemoveError | null {
   if (purchases.some((p) => usesItem(p, kind, id))) return 'in-use'
-  if (count < 2) return 'last-one'
+  if (kind === 'person' && count < 2) return 'last-one'
   return null
 }

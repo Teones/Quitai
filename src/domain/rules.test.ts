@@ -57,14 +57,15 @@ describe('ajustes', () => {
     expect(isSimilar('#FF4D4D', '#FF5555')).toBe(true)
     expect(freeColor(['#ff4d4d'])).toBe('#FF9F1C')
   })
-  it('não remove item em uso nem o último', () => {
+  it('não remove item em uso nem a última pessoa', () => {
     const p = createPurchase({
       id: 'p', kind: 'fixed', invoice: '2026-11', date: '2026-11-01', name: 'x', bankId: 'b',
       shares: [{ personId: 'a', cents: 1 }],
     })
     expect(removalError('person', 'a', 3, [p])).toBe('in-use')
     expect(removalError('bank', 'b', 3, [p])).toBe('in-use')
-    expect(removalError('bank', 'z', 1, [p])).toBe('last-one')
+    expect(removalError('person', 'z', 1, [p])).toBe('last-one')
+    expect(removalError('bank', 'z', 1, [p])).toBeNull()
     expect(removalError('bank', 'z', 2, [p])).toBeNull()
   })
 })

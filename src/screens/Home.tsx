@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react'
 import type { AppData } from '../data/appData.ts'
-import type { SaveStatus } from '../data/useAppData.ts'
+import type { Status } from '../data/status.ts'
 import { addMonths, monthLabel, type IsoDate } from '../domain/dates.ts'
 import { formatCents } from '../domain/money.ts'
 import ui from '../ui/ui.module.css'
@@ -8,30 +8,22 @@ import { FilterSheet } from './FilterSheet.tsx'
 import styles from './Home.module.css'
 import { homeView, type HomeFilters } from './homeView.ts'
 
-export type SubScreen = 'settings' | 'new' | 'simulate'
+export type SubScreen = 'settings' | 'newBank' | 'new' | 'simulate'
 
 interface Props {
   data: AppData
-  status: SaveStatus
+  status: Status
   today: IsoDate
-  example: boolean
   filters: HomeFilters
   onFilters: (change: Partial<HomeFilters>) => void
   onOpen: (screen: SubScreen) => void
 }
 
-const STATUS: Record<SaveStatus, { text: string; color: string }> = {
-  saved: { text: '● Salvo só neste aparelho', color: 'var(--alerta)' },
-  saving: { text: '● Salvando…', color: 'var(--suave)' },
-  error: { text: '● Não foi possível salvar neste aparelho', color: 'var(--erro)' },
-}
-
-export function Home({ data, status, today, example, filters, onFilters, onOpen }: Props) {
+export function Home({ data, status, today, filters, onFilters, onOpen }: Props) {
   const [sheet, setSheet] = useState(false)
   const closeSheet = useCallback(() => setSheet(false), [])
   const view = homeView(data, filters, today)
   const late = view.late
-  const state = example ? { text: '● Dados de exemplo: nada é salvo', color: 'var(--alerta)' } : STATUS[status]
   const person = data.people.find((p) => p.id === filters.personId)
   const bank = data.banks.find((b) => b.id === filters.bankId)
 
@@ -40,8 +32,8 @@ export function Home({ data, status, today, example, filters, onFilters, onOpen 
       <header className={styles.topo}>
         <div className={styles.titulo}>
           <h1>Meus gastos</h1>
-          <span role="status" style={{ color: state.color }}>
-            {state.text}
+          <span role="status" style={{ color: status.color }}>
+            {status.text}
           </span>
         </div>
         <button type="button" className={ui.icone} aria-label="Ajustes do app" onClick={() => onOpen('settings')}>
@@ -132,7 +124,7 @@ export function Home({ data, status, today, example, filters, onFilters, onOpen 
           <div className={styles.aviso}>
             <strong>Cadastre um banco para começar</strong>
             <p>Os dados ficam só neste aparelho. Se limpar o navegador ou perder o aparelho, eles se perdem.</p>
-            <button type="button" className={ui.primario} onClick={() => onOpen('settings')}>
+            <button type="button" className={ui.primario} onClick={() => onOpen('newBank')}>
               Cadastrar banco
             </button>
           </div>
