@@ -178,8 +178,8 @@ export function saveNewPurchase(data: AppData, form: PurchaseForm): SaveResult {
 const EDIT_MESSAGES: Record<EditError, string> = {
   invalid: 'Confira os campos.',
   'not-found': 'Essa compra não existe mais.',
-  'someone-paid': 'Alguém desta compra já pagou. Reabra a parte paga antes de editar.',
-  'later-paid': 'Há uma cobrança seguinte já paga. Para mudar a data ou a fatura, reabra antes.',
+  'someone-paid': 'Alguém desta compra já pagou. Cancele o pagamento antes de editar.',
+  'later-paid': 'Há uma cobrança seguinte já paga. Para mudar a data ou a fatura, cancele o pagamento dela antes.',
   'payments-conflict': 'Há abatimento maior que o novo valor, ou de pessoa retirada. Remova o abatimento antes.',
   'overlaps-earlier': 'A fatura anterior já tem a cobrança deste fixo.',
 }

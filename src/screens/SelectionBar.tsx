@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { formatCents, type Cents } from '../domain/money.ts'
+import { PayButton } from '../ui/PayButton.tsx'
 import ui from '../ui/ui.module.css'
 import { abatePreview } from './actions.ts'
 import type { Row } from './homeView.ts'
@@ -13,10 +14,10 @@ interface Props {
   onToggleAbate: () => void
   onPay: () => void
   onAbate: (cents: Cents) => void
-  onCancel: () => void
+  onClear: () => void
 }
 
-export function SelectionBar({ rows, paidView, abateOpen, onToggleAbate, onPay, onAbate, onCancel }: Props) {
+export function SelectionBar({ rows, paidView, abateOpen, onToggleAbate, onPay, onAbate, onClear }: Props) {
   const [text, setText] = useState('')
   let total = 0
   for (const row of rows) total += row.value
@@ -37,8 +38,8 @@ export function SelectionBar({ rows, paidView, abateOpen, onToggleAbate, onPay, 
             {rows.length} selecionada(s) · {people}
           </small>
         </span>
-        <button type="button" className={styles.cancelar} onClick={onCancel}>
-          Cancelar
+        <button type="button" className={styles.limpar} onClick={onClear}>
+          Limpar
         </button>
       </div>
       <div className={styles.acoes}>
@@ -47,9 +48,7 @@ export function SelectionBar({ rows, paidView, abateOpen, onToggleAbate, onPay, 
             Abater parte
           </button>
         )}
-        <button type="button" className={styles.pagar} onClick={onPay}>
-          {paidView ? 'Reabrir' : 'Marcar pago'}
-        </button>
+        <PayButton paid={paidView} onClick={onPay} />
       </div>
       {canAbate && abateOpen && (
         <>

@@ -14,8 +14,11 @@ export function PurchaseList({ rows, selected, onToggle, onMenu }: Props) {
     <ul className={styles.lista}>
       {rows.map((row) => {
         const on = selected.includes(row.id)
+        let style = styles.linha
+        if (row.paid) style = styles.paga
+        if (on) style = styles.marcada
         return (
-          <li key={row.id} className={on ? styles.marcada : styles.linha}>
+          <li key={row.id} className={style}>
             <button type="button" className={styles.conta} aria-pressed={on} onClick={() => onToggle(row)}>
               <span className={styles.caixa} style={{ borderColor: row.color, background: on ? row.color : 'transparent' }} />
               <span className={styles.texto}>
@@ -25,7 +28,10 @@ export function PurchaseList({ rows, selected, onToggle, onMenu }: Props) {
                   {row.late && <em> · atrasada</em>}
                 </span>
               </span>
-              <strong>{formatCents(row.value)}</strong>
+              <span className={styles.valor}>
+                <strong>{formatCents(row.value)}</strong>
+                {row.paid && <span className={styles.selo}>Pago</span>}
+              </span>
             </button>
             <button type="button" className={styles.opcoes} aria-label={`Opções de ${row.name}`} onClick={() => onMenu(row)}>
               ⋮

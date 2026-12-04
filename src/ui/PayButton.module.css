@@ -1,0 +1,24 @@
+.pagar,
+.cancelar {
+  display: flex;
+  flex: 1 0 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 14px;
+  border-radius: 14px;
+  font-weight: 800;
+}
+
+.pagar {
+  border: 2px solid var(--ok);
+  background: var(--ok);
+  color: var(--fundo) !important;
+}
+
+.cancelar {
+  border: 2px solid var(--erro);
+  background: transparent;
+  color: var(--erro) !important;
+}

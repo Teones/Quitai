@@ -1,6 +1,6 @@
 import { entryValue } from '../domain/invoice.ts'
 import { formatCents, type Cents } from '../domain/money.ts'
-import ui from '../ui/ui.module.css'
+import { PayButton } from '../ui/PayButton.tsx'
 import { optionInfo, optionLine, type Option } from './simulate.ts'
 import styles from './SimulateScreen.module.css'
 
@@ -31,9 +31,7 @@ export function OptionCard({ option, available, open, onToggle, onUse }: Props) 
               <span>{formatCents(entryValue(entry))}</span>
             </div>
           ))}
-          <button type="button" className={ui.primario} onClick={onUse}>
-            Marcar estas como pagas
-          </button>
+          <PayButton paid={false} label="Marcar estas como pagas" onClick={onUse} />
         </div>
       )}
     </div>

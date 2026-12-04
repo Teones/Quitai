@@ -42,6 +42,7 @@ function toRow(data: AppData, entry: Entry, late: boolean) {
     person: person?.name ?? '?',
     color: person?.color ?? '#A3A9B8',
     value: entryValue(entry),
+    paid: isPaid(entry.share),
     details: describe(data, entry),
     late,
   }

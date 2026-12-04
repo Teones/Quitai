@@ -81,6 +81,12 @@
   background: var(--botao);
 }
 
+.abas .abaPagos[aria-pressed='true'] {
+  border: 2px solid var(--ok);
+  background: rgb(111 211 155 / 16%);
+  color: var(--ok);
+}
+
 .busca input {
   flex: 1;
   min-width: 0;

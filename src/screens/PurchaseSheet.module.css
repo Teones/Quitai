@@ -10,7 +10,6 @@
 }
 
 .opcao,
-.principal,
 .perigo,
 .excluir {
   display: flex;
@@ -27,11 +26,6 @@
 
 .opcao {
   background: var(--botao);
-}
-
-.principal {
-  background: var(--destaque);
-  color: var(--fundo) !important;
 }
 
 .perigo {

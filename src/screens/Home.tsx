@@ -81,7 +81,7 @@ export function Home({ data, status, today, filters, onFilters, onOpen, onEdit, 
   }
 
   function payOrReopen(accounts: AccountRef[], isPaidAlready: boolean) {
-    if (isPaidAlready) change(reopen(data.purchases, accounts), 'Reaberto')
+    if (isPaidAlready) change(reopen(data.purchases, accounts), 'Pagamento cancelado')
     else change(markPaid(data.purchases, accounts, today), 'Pagamento marcado')
   }
 
@@ -150,7 +150,7 @@ export function Home({ data, status, today, filters, onFilters, onOpen, onEdit, 
         <button type="button" aria-pressed={!filters.paid} onClick={() => changeFilters({ paid: false })}>
           Em aberto ({view.openCount})
         </button>
-        <button type="button" aria-pressed={filters.paid} onClick={() => changeFilters({ paid: true })}>
+        <button type="button" className={styles.abaPagos} aria-pressed={filters.paid} onClick={() => changeFilters({ paid: true })}>
           Pagos ({view.paidCount})
         </button>
       </div>
@@ -215,7 +215,7 @@ export function Home({ data, status, today, filters, onFilters, onOpen, onEdit, 
           onToggleAbate={() => setAbateOpen(!abateOpen)}
           onPay={() => payOrReopen(picked.map((r) => r.account), filters.paid)}
           onAbate={(cents) => abateAccount(picked[0].account, cents)}
-          onCancel={clearSelection}
+          onClear={clearSelection}
         />
       )}
 

@@ -4,6 +4,7 @@ import { dayLabel } from '../domain/dates.ts'
 import type { Entry } from '../domain/invoice.ts'
 import { formatCents } from '../domain/money.ts'
 import { isPaid, remaining, type Scope } from '../domain/purchase.ts'
+import { PayButton } from '../ui/PayButton.tsx'
 import { Sheet } from '../ui/Sheet.tsx'
 import { paymentLine } from './actions.ts'
 import { DeleteConfirm } from './DeleteConfirm.tsx'
@@ -50,10 +51,8 @@ export function PurchaseSheet({ data, entry, onEdit, onAbate, onPayOrReopen, onR
               </button>
             </>
           )}
-          <button type="button" className={styles.principal} onClick={onPayOrReopen}>
-            {paid ? 'Reabrir' : 'Marcar pago'}
-          </button>
-          {paid && <span className={styles.info}>Para editar, reabra a compra.</span>}
+          <PayButton paid={paid} onClick={onPayOrReopen} />
+          {paid && <span className={styles.info}>Para editar, cancele o pagamento.</span>}
           <button type="button" className={styles.opcao} onClick={() => setMode('history')}>
             Histórico de abatimentos ({entry.share.payments.length})
           </button>
