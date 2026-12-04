@@ -2,7 +2,15 @@ import { currentInvoice, dueDate, type Bank } from './cycle.ts'
 import { addMonths, dayLabel, monthLabel, type IsoDate, type Month } from './dates.ts'
 import { formatCents, type Cents } from './money.ts'
 import type { AccountRef } from './payments.ts'
-import { firstInvoice, isPaid, occurrencesIn, remaining, type Purchase, type Share } from './purchase.ts'
+import {
+  firstInvoice,
+  isPaid,
+  occurrencesIn,
+  remaining,
+  type Occurrence,
+  type Purchase,
+  type Share,
+} from './purchase.ts'
 
 /** Uma linha da fatura: a conta de uma pessoa. */
 export interface Entry extends AccountRef {
@@ -16,30 +24,50 @@ export interface Entry extends AccountRef {
   share: Share
 }
 
+function tagOf(p: Purchase, occurrence: Occurrence): string {
+  if (p.kind === 'installment') return `${occurrence.key}/${p.count}`
+  if (p.kind === 'fixed') return 'Fixo'
+  return ''
+}
+
 export function entriesIn(purchases: Purchase[], invoice: Month): Entry[] {
-  return purchases.flatMap((p) =>
-    occurrencesIn(p, invoice).flatMap((o) =>
-      o.shares.map((share) => ({
-        purchaseId: p.id,
-        key: o.key,
-        personId: share.personId,
-        invoice,
-        date: o.date,
-        name: o.name,
-        bankId: o.bankId,
-        tag: p.kind === 'installment' ? `${o.key}/${p.count}` : p.kind === 'fixed' ? 'Fixo' : '',
-        shared: o.shares.length > 1,
-        share,
-      })),
-    ),
-  )
+  const entries: Entry[] = []
+  for (const p of purchases) {
+    for (const occurrence of occurrencesIn(p, invoice)) {
+      for (const share of occurrence.shares) {
+        entries.push({
+          purchaseId: p.id,
+          key: occurrence.key,
+          personId: share.personId,
+          invoice,
+          date: occurrence.date,
+          name: occurrence.name,
+          bankId: occurrence.bankId,
+          tag: tagOf(p, occurrence),
+          shared: occurrence.shares.length > 1,
+          share,
+        })
+      }
+    }
+  }
+  return entries
 }
 
 /** O que falta nas contas em aberto; nas pagas, o valor cheio. */
-export const entryValue = (e: Entry): Cents => (isPaid(e.share) ? e.share.cents : remaining(e.share))
-export const entriesTotal = (entries: Entry[]): Cents => entries.reduce((sum, e) => sum + entryValue(e), 0)
+export function entryValue(e: Entry): Cents {
+  if (isPaid(e.share)) return e.share.cents
+  return remaining(e.share)
+}
 
-const normalize = (s: string) => s.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase()
+export function entriesTotal(entries: Entry[]): Cents {
+  let total = 0
+  for (const entry of entries) total += entryValue(entry)
+  return total
+}
+
+function normalize(text: string) {
+  return text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase()
+}
 
 export interface Filter {
   paid: boolean
@@ -51,15 +79,13 @@ export interface Filter {
 /** Filtra e ordena da data mais nova para a mais antiga. */
 export function filterEntries(entries: Entry[], f: Filter): Entry[] {
   const query = normalize(f.query?.trim() ?? '')
-  return entries
-    .filter(
-      (e) =>
-        isPaid(e.share) === f.paid &&
-        (!f.personId || e.personId === f.personId) &&
-        (!f.bankId || e.bankId === f.bankId) &&
-        normalize(e.name).includes(query),
-    )
-    .sort((a, b) => b.date.localeCompare(a.date))
+  const found = entries.filter((e) => {
+    if (isPaid(e.share) !== f.paid) return false
+    if (f.personId && e.personId !== f.personId) return false
+    if (f.bankId && e.bankId !== f.bankId) return false
+    return normalize(e.name).includes(query)
+  })
+  return found.sort((a, b) => b.date.localeCompare(a.date))
 }
 
 /**
@@ -69,31 +95,40 @@ export function filterEntries(entries: Entry[], f: Filter): Entry[] {
 export function overdueEntries(purchases: Purchase[], banks: Bank[], today: IsoDate): Entry[] {
   if (purchases.length === 0) return []
   const current = currentInvoice(banks, today)
-  const isLate = (e: Entry) => {
-    const bank = banks.find((b) => b.id === e.bankId)
-    const due = bank ? dueDate(bank, e.invoice) : null
-    return due === null ? e.invoice < current : due < today
+
+  function isLate(entry: Entry) {
+    if (isPaid(entry.share)) return false
+    const bank = banks.find((b) => b.id === entry.bankId)
+    const due = bank ? dueDate(bank, entry.invoice) : null
+    if (due === null) return entry.invoice < current
+    return due < today
   }
-  const first = purchases.map(firstInvoice).reduce((a, b) => (a < b ? a : b))
+
+  const first = purchases.map(firstInvoice).sort()[0]
   // Um banco de ciclo curto pode vencer uma fatura à frente da atual.
   const last = addMonths(current, 2)
   const late: Entry[] = []
-  for (let m = first; m <= last; m = addMonths(m, 1)) {
-    late.push(...entriesIn(purchases, m).filter((e) => !isPaid(e.share) && isLate(e)))
+  for (let month = first; month <= last; month = addMonths(month, 1)) {
+    late.push(...entriesIn(purchases, month).filter(isLate))
   }
   return late
+}
+
+function chargeLine(entry: Entry) {
+  let name = entry.name
+  if (entry.tag) name += ` (${entry.tag})`
+  return `• ${dayLabel(entry.date)} · ${name}: ${formatCents(remaining(entry.share))}`
 }
 
 /** Texto de cobrança de uma pessoa, para copiar ou mandar no WhatsApp. */
 export function chargeText(person: string, invoice: Month, entries: Entry[], bank?: string): string {
   const open = entries.filter((e) => !isPaid(e.share)).sort((a, b) => a.date.localeCompare(b.date))
-  const lines = open.map(
-    (e) => `• ${dayLabel(e.date)} · ${e.name}${e.tag ? ` (${e.tag})` : ''}: ${formatCents(remaining(e.share))}`,
-  )
+  let where = monthLabel(invoice)
+  if (bank) where += ` (${bank})`
   return [
-    `Oi, ${person}! Suas compras em aberto na fatura de ${monthLabel(invoice)}${bank ? ` (${bank})` : ''}:`,
+    `Oi, ${person}! Suas compras em aberto na fatura de ${where}:`,
     '',
-    ...lines,
+    ...open.map(chargeLine),
     '',
     `Total que falta: ${formatCents(entriesTotal(open))}`,
   ].join('\n')

@@ -41,72 +41,111 @@ export interface Rule extends Details {
   anchor: Month
 }
 
-export type Purchase =
-  | { id: string; kind: 'single'; occurrences: Occurrence[] }
-  | { id: string; kind: 'installment'; count: number; occurrences: Occurrence[] }
-  | {
-      id: string
-      kind: 'fixed'
-      rules: Rule[]
-      /** Última fatura em que o fixo vale; sem ela, não tem fim. */
-      end?: Month
-      /** Faturas gravadas: pagas, abatidas ou editadas; null é excluída. */
-      saved: Record<Month, Occurrence | null>
-    }
+export interface SinglePurchase {
+  id: string
+  kind: 'single'
+  occurrences: Occurrence[]
+}
 
-export type NewPurchase = Details & { id: string; invoice: Month } & (
-    | { kind: 'single' | 'fixed' }
-    | { kind: 'installment'; count: number }
-  )
+export interface InstallmentPurchase {
+  id: string
+  kind: 'installment'
+  count: number
+  occurrences: Occurrence[]
+}
 
-export type Result<T, E extends string> = { ok: true; value: T } | { ok: false; error: E }
+export interface FixedPurchase {
+  id: string
+  kind: 'fixed'
+  rules: Rule[]
+  /** Última fatura em que o fixo vale; sem ela, não tem fim. */
+  end?: Month
+  /** Faturas gravadas: pagas, abatidas ou editadas; null é excluída. */
+  saved: Record<Month, Occurrence | null>
+}
 
-const fresh = (shares: ShareInput[]): Share[] => shares.map((s) => ({ ...s, payments: [] }))
+export type Purchase = SinglePurchase | InstallmentPurchase | FixedPurchase
 
-export const paidCents = (share: Share): Cents => share.payments.reduce((sum, p) => sum + p.cents, 0)
-export const remaining = (share: Share): Cents => share.cents - paidCents(share)
-export const isPaid = (share: Share): boolean => remaining(share) === 0
-const anyPaid = (o: Occurrence) => o.shares.some(isPaid)
+export interface NewPurchase extends Details {
+  id: string
+  invoice: Month
+  kind: Purchase['kind']
+  /** Número de parcelas, só para parcelados. */
+  count?: number
+}
 
-export const totalOf = (shares: ShareInput[]): Cents => shares.reduce((sum, s) => sum + s.cents, 0)
+function withoutPayments(shares: ShareInput[]): Share[] {
+  return shares.map((s) => ({ ...s, payments: [] }))
+}
+
+export function paidCents(share: Share): Cents {
+  let total = 0
+  for (const payment of share.payments) total += payment.cents
+  return total
+}
+
+export function remaining(share: Share): Cents {
+  return share.cents - paidCents(share)
+}
+
+export function isPaid(share: Share): boolean {
+  return remaining(share) === 0
+}
+
+function anyPaid(occurrence: Occurrence) {
+  return occurrence.shares.some(isPaid)
+}
+
+export function totalOf(shares: ShareInput[]): Cents {
+  let total = 0
+  for (const share of shares) total += share.cents
+  return total
+}
 
 export function detailsAreValid(d: Details): boolean {
-  return (
-    d.name.trim().length > 0 &&
-    d.name.trim().length <= MAX_NAME &&
-    /^\d{4}-\d{2}-\d{2}$/.test(d.date) &&
-    d.bankId !== '' &&
-    splitIsValid(totalOf(d.shares), d.shares)
-  )
+  const name = d.name.trim()
+  if (name.length === 0 || name.length > MAX_NAME) return false
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(d.date)) return false
+  if (d.bankId === '') return false
+  return splitIsValid(totalOf(d.shares), d.shares)
+}
+
+function installments(input: NewPurchase, count: number): Occurrence[] {
+  const occurrences: Occurrence[] = []
+  for (let i = 0; i < count; i++) {
+    occurrences.push({
+      key: String(i + 1),
+      invoice: addMonths(input.invoice, i),
+      date: input.date,
+      name: input.name.trim(),
+      bankId: input.bankId,
+      shares: withoutPayments(input.shares),
+    })
+  }
+  return occurrences
 }
 
 export function createPurchase(input: NewPurchase): Purchase {
   if (!detailsAreValid(input)) throw new Error('Compra inválida')
   const { id, invoice, date, bankId, shares } = input
-  const name = input.name.trim()
+
   if (input.kind === 'fixed') {
-    return { id, kind: 'fixed', rules: [{ from: invoice, anchor: invoice, date, name, bankId, shares }], saved: {} }
+    const rule = { from: invoice, anchor: invoice, date, name: input.name.trim(), bankId, shares }
+    return { id, kind: 'fixed', rules: [rule], saved: {} }
   }
-  const count = input.kind === 'installment' ? input.count : 1
-  if (input.kind === 'installment' && !(Number.isInteger(count) && count >= 2 && count <= MAX_INSTALLMENTS)) {
+  if (input.kind === 'single') {
+    return { id, kind: 'single', occurrences: installments(input, 1) }
+  }
+  const count = input.count ?? 0
+  if (!Number.isInteger(count) || count < 2 || count > MAX_INSTALLMENTS) {
     throw new Error('Parcelas devem ser de 2 a 48')
   }
-  const occurrences = Array.from({ length: count }, (_, i) => ({
-    key: String(i + 1),
-    invoice: addMonths(invoice, i),
-    date,
-    name,
-    bankId,
-    shares: fresh(shares),
-  }))
-  return input.kind === 'installment'
-    ? { id, kind: 'installment', count, occurrences }
-    : { id, kind: 'single', occurrences }
+  return { id, kind: 'installment', count, occurrences: installments(input, count) }
 }
 
-type Fixed = Extract<Purchase, { kind: 'fixed' }>
-
-const ruleAt = (p: Fixed, invoice: Month): Rule | undefined => p.rules.findLast((r) => r.from <= invoice)
+function ruleAt(p: FixedPurchase, invoice: Month): Rule | undefined {
+  return p.rules.findLast((r) => r.from <= invoice)
+}
 
 function fromRule(rule: Rule, invoice: Month): Occurrence {
   return {
@@ -115,21 +154,23 @@ function fromRule(rule: Rule, invoice: Month): Occurrence {
     date: shiftDate(rule.date, monthsBetween(rule.anchor, invoice)),
     name: rule.name,
     bankId: rule.bankId,
-    shares: fresh(rule.shares),
+    shares: withoutPayments(rule.shares),
   }
 }
 
-function fixedOccurrence(p: Fixed, invoice: Month): Occurrence | null {
+function fixedOccurrence(p: FixedPurchase, invoice: Month): Occurrence | null {
   if (invoice in p.saved) return p.saved[invoice]
+  if (p.end !== undefined && invoice > p.end) return null
   const rule = ruleAt(p, invoice)
-  if (!rule || (p.end !== undefined && invoice > p.end)) return null
+  if (!rule) return null
   return fromRule(rule, invoice)
 }
 
 export function occurrencesIn(p: Purchase, invoice: Month): Occurrence[] {
   if (p.kind !== 'fixed') return p.occurrences.filter((o) => o.invoice === invoice)
-  const o = fixedOccurrence(p, invoice)
-  return o ? [o] : []
+  const occurrence = fixedOccurrence(p, invoice)
+  if (!occurrence) return []
+  return [occurrence]
 }
 
 export function findOccurrence(p: Purchase, key: string): Occurrence | null {
@@ -138,11 +179,10 @@ export function findOccurrence(p: Purchase, key: string): Occurrence | null {
 }
 
 export function firstInvoice(p: Purchase): Month {
-  const months = p.kind === 'fixed' ? [p.rules[0].from, ...Object.keys(p.saved)] : p.occurrences.map((o) => o.invoice)
-  return months.reduce((a, b) => (a < b ? a : b))
+  if (p.kind === 'fixed') return [p.rules[0].from, ...Object.keys(p.saved)].sort()[0]
+  return p.occurrences.map((o) => o.invoice).sort()[0]
 }
 
-/** Grava uma fatura alterada. */
 export function putOccurrence(p: Purchase, occurrence: Occurrence): Purchase {
   if (p.kind === 'fixed') return { ...p, saved: { ...p.saved, [occurrence.key]: occurrence } }
   return { ...p, occurrences: p.occurrences.map((o) => (o.key === occurrence.key ? occurrence : o)) }
@@ -151,11 +191,17 @@ export function putOccurrence(p: Purchase, occurrence: Occurrence): Purchase {
 /** Faturas gravadas depois de `key` (em fixos, as não gravadas não têm pagamento). */
 function laterStored(p: Purchase, key: string): Occurrence[] {
   if (p.kind !== 'fixed') return p.occurrences.filter((o) => Number(o.key) > Number(key))
-  return Object.values(p.saved).filter((o): o is Occurrence => o !== null && o.key > key)
+  const later: Occurrence[] = []
+  for (const occurrence of Object.values(p.saved)) {
+    if (occurrence && occurrence.key > key) later.push(occurrence)
+  }
+  return later
 }
 
-export const isRecurring = (p: Purchase, key: string): boolean =>
-  p.kind === 'fixed' ? p.end === undefined || key < p.end || laterStored(p, key).length > 0 : laterStored(p, key).length > 0
+export function isRecurring(p: Purchase, key: string): boolean {
+  if (p.kind === 'fixed' && (p.end === undefined || key < p.end)) return true
+  return laterStored(p, key).length > 0
+}
 
 export type Scope = 'this' | 'onward'
 
@@ -164,13 +210,66 @@ export function affectedPeople(p: Purchase, key: string, scope: Scope): string[]
   const target = findOccurrence(p, key)
   if (!target) return []
   const ids = new Set(target.shares.map((s) => s.personId))
-  if (scope === 'onward') {
-    for (const o of laterStored(p, key)) for (const s of o.shares) if (!isPaid(s)) ids.add(s.personId)
-    if (p.kind === 'fixed') {
-      for (const r of p.rules) if (r.from > key) for (const s of r.shares) ids.add(s.personId)
+  if (scope === 'this') return Array.from(ids)
+
+  for (const occurrence of laterStored(p, key)) {
+    for (const share of occurrence.shares) {
+      if (!isPaid(share)) ids.add(share.personId)
     }
   }
-  return [...ids]
+  if (p.kind === 'fixed') {
+    for (const rule of p.rules.filter((r) => r.from > key)) {
+      for (const share of rule.shares) ids.add(share.personId)
+    }
+  }
+  return Array.from(ids)
+}
+
+function onlyPaid(occurrence: Occurrence): Occurrence | null {
+  const shares = occurrence.shares.filter(isPaid)
+  if (shares.length === 0) return null
+  return { ...occurrence, shares }
+}
+
+function removeInstallments(p: SinglePurchase | InstallmentPurchase, key: string, scope: Scope): Purchase | null {
+  const occurrences: Occurrence[] = []
+  for (const occurrence of p.occurrences) {
+    if (occurrence.key === key) continue
+    if (scope === 'this' || Number(occurrence.key) < Number(key)) {
+      occurrences.push(occurrence)
+      continue
+    }
+    const paid = onlyPaid(occurrence)
+    if (paid) occurrences.push(paid)
+  }
+  if (occurrences.length === 0) return null
+  return { ...p, occurrences }
+}
+
+function isEmptyFixed(p: FixedPurchase): boolean {
+  if (p.end === undefined) return false
+  if (Object.values(p.saved).some((o) => o !== null)) return false
+  for (let month = p.rules[0].from; month <= p.end; month = addMonths(month, 1)) {
+    if (fixedOccurrence(p, month)) return false
+  }
+  return true
+}
+
+function endFixed(p: FixedPurchase, key: string): FixedPurchase {
+  const saved: FixedPurchase['saved'] = {}
+  for (const [month, occurrence] of Object.entries(p.saved)) {
+    if (month < key) saved[month] = occurrence
+    if (month > key && occurrence) {
+      const paid = onlyPaid(occurrence)
+      if (paid) saved[month] = paid
+    }
+  }
+  let end = addMonths(key, -1)
+  if (p.end !== undefined && p.end < end) end = p.end
+  let rules = p.rules.filter((r) => r.from <= end)
+  // A primeira regra fica mesmo sem uso: ela marca onde o fixo começou.
+  if (rules.length === 0) rules = [p.rules[0]]
+  return { ...p, end, saved, rules }
 }
 
 /**
@@ -178,42 +277,14 @@ export function affectedPeople(p: Purchase, key: string, scope: Scope): string[]
  * preservando o que já foi pago nelas. Devolve null se não sobrar nada.
  */
 export function removePurchase(p: Purchase, key: string, scope: Scope): Purchase | null {
-  const keepPaid = (o: Occurrence): Occurrence | null => {
-    const shares = o.shares.filter(isPaid)
-    return shares.length ? { ...o, shares } : null
-  }
-  if (p.kind !== 'fixed') {
-    const occurrences = p.occurrences.flatMap((o) => {
-      if (o.key === key) return []
-      if (scope === 'this' || Number(o.key) < Number(key)) return [o]
-      return keepPaid(o) ?? []
-    })
-    return occurrences.length ? { ...p, occurrences } : null
-  }
-  if (scope === 'this') {
-    const next = { ...p, saved: { ...p.saved, [key]: null } }
-    return isEmptyFixed(next) ? null : next
-  }
-  const saved: Fixed['saved'] = {}
-  for (const [month, o] of Object.entries(p.saved)) {
-    if (month < key) saved[month] = o
-    else if (month > key && o) {
-      const kept = keepPaid(o)
-      if (kept) saved[month] = kept
-    }
-  }
-  const before = addMonths(key, -1)
-  const end = p.end !== undefined && p.end < before ? p.end : before
-  const next = { ...p, end, saved, rules: p.rules.filter((r) => r.from <= end) }
-  if (next.rules.length === 0) next.rules = [p.rules[0]]
-  return isEmptyFixed(next) ? null : next
-}
+  if (p.kind !== 'fixed') return removeInstallments(p, key, scope)
 
-function isEmptyFixed(p: Fixed): boolean {
-  if (p.end === undefined) return false
-  if (Object.values(p.saved).some((o) => o !== null)) return false
-  for (let m = p.rules[0].from; m <= p.end; m = addMonths(m, 1)) if (fixedOccurrence(p, m)) return false
-  return true
+  let next: FixedPurchase
+  if (scope === 'this') next = { ...p, saved: { ...p.saved, [key]: null } }
+  else next = endFixed(p, key)
+
+  if (isEmptyFixed(next)) return null
+  return next
 }
 
 export interface Edit extends Details {
@@ -229,72 +300,99 @@ export type EditError =
   | 'payments-conflict'
   | 'overlaps-earlier'
 
+export type EditResult = { ok: true; value: Purchase } | { ok: false; error: EditError }
+
+function failed(error: EditError): EditResult {
+  return { ok: false, error }
+}
+
 /** Refaz as partes de uma fatura mantendo os abatimentos; null se algum não couber. */
-function rebuild(old: Occurrence, shares: ShareInput[]): Share[] | null {
-  const next = shares.map((s) => ({ ...s, payments: old.shares.find((x) => x.personId === s.personId)?.payments ?? [] }))
-  const lost = old.shares.some((o) => o.payments.length > 0 && !next.some((s) => s.personId === o.personId))
-  const overflow = next.some((s) => s.payments.length > 0 && remaining(s) <= 0)
-  return lost || overflow ? null : next
+function rebuildShares(old: Occurrence, shares: ShareInput[]): Share[] | null {
+  const next = shares.map((s) => {
+    const before = old.shares.find((x) => x.personId === s.personId)
+    return { ...s, payments: before?.payments ?? [] }
+  })
+  for (const before of old.shares) {
+    const removed = !next.some((s) => s.personId === before.personId)
+    if (removed && before.payments.length > 0) return null
+  }
+  if (next.some((s) => s.payments.length > 0 && remaining(s) <= 0)) return null
+  return next
+}
+
+function editInstallments(p: SinglePurchase | InstallmentPurchase, key: string, edit: Edit): EditResult {
+  const occurrences: Occurrence[] = []
+  for (const occurrence of p.occurrences) {
+    if (Number(occurrence.key) < Number(key) || anyPaid(occurrence)) {
+      occurrences.push(occurrence)
+      continue
+    }
+    const shares = rebuildShares(occurrence, edit.shares)
+    if (!shares) return failed('payments-conflict')
+    occurrences.push({
+      ...occurrence,
+      invoice: addMonths(occurrence.invoice, edit.invoiceShift),
+      date: edit.date,
+      name: edit.name.trim(),
+      bankId: edit.bankId,
+      shares,
+    })
+  }
+  return { ok: true, value: { ...p, occurrences } }
+}
+
+function newRule(p: FixedPurchase, key: string, edit: Edit): Rule {
+  const from = addMonths(key, edit.invoiceShift)
+  const details = { name: edit.name.trim(), bankId: edit.bankId, shares: edit.shares }
+  const old = ruleAt(p, key) ?? p.rules[0]
+  // Sem mudar data nem fatura, mantém a âncora: assim o dia 31 não vira 28 depois de fevereiro.
+  const sameDate = edit.invoiceShift === 0 && edit.date === fromRule(old, key).date
+  if (sameDate) return { ...details, from, anchor: old.anchor, date: old.date }
+  return { ...details, from, anchor: from, date: edit.date }
+}
+
+function editFixed(p: FixedPurchase, key: string, edit: Edit): EditResult {
+  // Um fixo tem uma cobrança por fatura: não pode recuar sobre a anterior.
+  for (let i = edit.invoiceShift; i < 0; i++) {
+    if (fixedOccurrence(p, addMonths(key, i))) return failed('overlaps-earlier')
+  }
+  const rule = newRule(p, key, edit)
+
+  const saved: FixedPurchase['saved'] = {}
+  for (const [month, occurrence] of Object.entries(p.saved)) {
+    // Ao recuar, as exclusões antigas no caminho deixam de valer.
+    if (month < key && month >= rule.from) continue
+    if (month < key || (occurrence && anyPaid(occurrence))) {
+      saved[month] = occurrence
+      continue
+    }
+    const target = addMonths(month, edit.invoiceShift)
+    if (!occurrence) {
+      saved[target] = null
+      continue
+    }
+    const shares = rebuildShares(occurrence, edit.shares)
+    if (!shares) return failed('payments-conflict')
+    saved[target] = { ...fromRule(rule, target), shares }
+  }
+  // Ao adiar, as faturas puladas ficam sem cobrança.
+  for (let i = 0; i < edit.invoiceShift; i++) saved[addMonths(key, i)] = null
+
+  const earlier = p.rules.filter((r) => r.from < key && r.from < rule.from)
+  let end = p.end
+  if (end !== undefined) end = addMonths(end, edit.invoiceShift)
+  return { ok: true, value: { ...p, rules: [...earlier, rule], saved, end } }
 }
 
 /** Edita desta fatura em diante, sem mexer nas que têm alguém pago. */
-export function editPurchase(p: Purchase, key: string, edit: Edit): Result<Purchase, EditError> {
-  const fail = (error: EditError) => ({ ok: false, error }) as const
-  if (!detailsAreValid(edit)) return fail('invalid')
+export function editPurchase(p: Purchase, key: string, edit: Edit): EditResult {
+  if (!detailsAreValid(edit)) return failed('invalid')
   const target = findOccurrence(p, key)
-  if (!target) return fail('not-found')
-  if (anyPaid(target)) return fail('someone-paid')
-  const { date, bankId, shares, invoiceShift } = edit
-  const name = edit.name.trim()
-  const moved = invoiceShift !== 0 || date !== target.date
-  if (moved && laterStored(p, key).some(anyPaid)) return fail('later-paid')
+  if (!target) return failed('not-found')
+  if (anyPaid(target)) return failed('someone-paid')
+  const moved = edit.invoiceShift !== 0 || edit.date !== target.date
+  if (moved && laterStored(p, key).some(anyPaid)) return failed('later-paid')
 
-  if (p.kind !== 'fixed') {
-    const occurrences: Occurrence[] = []
-    for (const o of p.occurrences) {
-      if (Number(o.key) < Number(key) || anyPaid(o)) {
-        occurrences.push(o)
-        continue
-      }
-      const rebuilt = rebuild(o, shares)
-      if (!rebuilt) return fail('payments-conflict')
-      occurrences.push({ ...o, invoice: addMonths(o.invoice, invoiceShift), date, name, bankId, shares: rebuilt })
-    }
-    return { ok: true, value: { ...p, occurrences } }
-  }
-
-  // Um fixo tem uma cobrança por fatura: não pode recuar sobre a anterior.
-  if (invoiceShift < 0) {
-    for (let i = invoiceShift; i < 0; i++) if (fixedOccurrence(p, addMonths(key, i))) return fail('overlaps-earlier')
-  }
-  const old = ruleAt(p, key) ?? p.rules[0]
-  const from = addMonths(key, invoiceShift)
-  // Sem mudar data nem fatura, mantém a âncora: assim o dia 31 não vira 28 depois de fevereiro.
-  const keepAnchor = invoiceShift === 0 && date === fromRule(old, key).date
-  const rule: Rule = keepAnchor
-    ? { from, anchor: old.anchor, date: old.date, name, bankId, shares }
-    : { from, anchor: from, date, name, bankId, shares }
-
-  const saved: Fixed['saved'] = {}
-  for (const [month, o] of Object.entries(p.saved)) {
-    if (month < key || (o && anyPaid(o))) {
-      // Ao recuar, as exclusões antigas no caminho deixam de valer.
-      if (month < key && month >= from) continue
-      saved[month] = o
-      continue
-    }
-    const to = addMonths(month, invoiceShift)
-    if (o === null) {
-      saved[to] = null
-      continue
-    }
-    const rebuilt = rebuild(o, shares)
-    if (!rebuilt) return fail('payments-conflict')
-    saved[to] = { ...fromRule(rule, to), shares: rebuilt }
-  }
-  // Ao adiar, as faturas puladas ficam sem cobrança.
-  for (let i = 0; i < invoiceShift; i++) saved[addMonths(key, i)] = null
-  const rules = [...p.rules.filter((r) => r.from < key && r.from < from), rule]
-  const end = p.end === undefined ? undefined : addMonths(p.end, invoiceShift)
-  return { ok: true, value: { ...p, rules, saved, end } }
+  if (p.kind === 'fixed') return editFixed(p, key, edit)
+  return editInstallments(p, key, edit)
 }

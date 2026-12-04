@@ -13,46 +13,57 @@ function updateShare(purchases: Purchase[], ref: AccountRef, change: (share: Sha
   return purchases.map((p) => {
     if (p.id !== ref.purchaseId) return p
     const occurrence = findOccurrence(p, ref.key)
-    const share = occurrence?.shares.find((s) => s.personId === ref.personId)
-    if (!occurrence || !share) return p
+    if (!occurrence) return p
+    const share = occurrence.shares.find((s) => s.personId === ref.personId)
+    if (!share) return p
     const next = change(share)
     if (next === share) return p
-    return putOccurrence(p, { ...occurrence, shares: occurrence.shares.map((s) => (s === share ? next : s)) })
+    const shares = occurrence.shares.map((s) => (s === share ? next : s))
+    return putOccurrence(p, { ...occurrence, shares })
   })
 }
 
+function addPayment(share: Share, cents: Cents, date: IsoDate): Share {
+  const settled = cents === remaining(share)
+  return { ...share, payments: [...share.payments, { cents, date, settled }] }
+}
+
 export function markPaid(purchases: Purchase[], refs: AccountRef[], today: IsoDate): Purchase[] {
-  return refs.reduce(
-    (list, ref) =>
-      updateShare(list, ref, (s) =>
-        isPaid(s) ? s : { ...s, payments: [...s.payments, { cents: remaining(s), date: today, settled: true }] },
-      ),
-    purchases,
-  )
+  let result = purchases
+  for (const ref of refs) {
+    result = updateShare(result, ref, (share) => {
+      if (isPaid(share)) return share
+      return addPayment(share, remaining(share), today)
+    })
+  }
+  return result
 }
 
 /** Tira só a quitação; os abatimentos anteriores ficam. */
 export function reopen(purchases: Purchase[], refs: AccountRef[]): Purchase[] {
-  return refs.reduce(
-    (list, ref) => updateShare(list, ref, (s) => (isPaid(s) ? { ...s, payments: s.payments.slice(0, -1) } : s)),
-    purchases,
-  )
+  let result = purchases
+  for (const ref of refs) {
+    result = updateShare(result, ref, (share) => {
+      if (!isPaid(share)) return share
+      return { ...share, payments: share.payments.slice(0, -1) }
+    })
+  }
+  return result
 }
 
-/** Abate parte do que falta. Valores fora do intervalo são ignorados. */
+/** Valores fora do intervalo são ignorados. */
 export function abate(purchases: Purchase[], ref: AccountRef, cents: Cents, today: IsoDate): Purchase[] {
-  return updateShare(purchases, ref, (s) =>
-    Number.isInteger(cents) && cents > 0 && cents <= remaining(s)
-      ? { ...s, payments: [...s.payments, { cents, date: today, settled: cents === remaining(s) }] }
-      : s,
-  )
+  return updateShare(purchases, ref, (share) => {
+    if (!Number.isInteger(cents) || cents <= 0 || cents > remaining(share)) return share
+    return addPayment(share, cents, today)
+  })
 }
 
 /** Remover um abatimento reabre a conta. */
 export function removePayment(purchases: Purchase[], ref: AccountRef, index: number): Purchase[] {
-  return updateShare(purchases, ref, (s) =>
-    s.payments[index]
-      ? { ...s, payments: s.payments.filter((_, i) => i !== index).map((p) => ({ ...p, settled: false })) }
-      : s,
-  )
+  return updateShare(purchases, ref, (share) => {
+    if (!share.payments[index]) return share
+    const others = share.payments.filter((_, i) => i !== index)
+    return { ...share, payments: others.map((p) => ({ ...p, settled: false })) }
+  })
 }

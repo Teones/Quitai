@@ -36,15 +36,18 @@ export function dueDate(bank: Bank, invoice: Month): IsoDate | null {
   return shiftDue ? nextWeekday(date) : date
 }
 
-/** Fatura em que a compra entra: a primeira que ainda não fechou na data dela. */
+/** A compra entra na primeira fatura que ainda não fechou na data dela. */
 export function invoiceFor(bank: Bank, date: IsoDate): Month {
   const month = monthOf(date)
-  for (const invoice of [addMonths(month, -1), month]) {
-    const closing = closingDate(bank, invoice)
-    if (closing === null) {
-      if (invoice === month) return month
-    } else if (date < closing) return invoice
-  }
+
+  // Um fechamento deslocado pode passar para o começo do mês seguinte.
+  const previous = addMonths(month, -1)
+  const previousClosing = closingDate(bank, previous)
+  if (previousClosing !== null && date < previousClosing) return previous
+
+  const closing = closingDate(bank, month)
+  if (closing === null || date < closing) return month
+
   return addMonths(month, 1)
 }
 
@@ -56,7 +59,11 @@ export function currentInvoice(banks: Bank[], today: IsoDate): Month {
   const month = monthOf(today)
   for (let offset = -2; offset <= 1; offset++) {
     const invoice = addMonths(month, offset)
-    if (banks.some((bank) => (dueDate(bank, invoice) ?? '') >= today)) return invoice
+    const stillOpen = banks.some((bank) => {
+      const due = dueDate(bank, invoice)
+      return due !== null && due >= today
+    })
+    if (stillOpen) return invoice
   }
   return month
 }

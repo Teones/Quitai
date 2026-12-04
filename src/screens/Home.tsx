@@ -30,6 +30,7 @@ export function Home({ data, status, today, example, filters, onFilters, onOpen 
   const [sheet, setSheet] = useState(false)
   const closeSheet = useCallback(() => setSheet(false), [])
   const view = homeView(data, filters, today)
+  const late = view.late
   const state = example ? { text: '● Dados de exemplo: nada é salvo', color: 'var(--alerta)' } : STATUS[status]
   const person = data.people.find((p) => p.id === filters.personId)
   const bank = data.banks.find((b) => b.id === filters.bankId)
@@ -82,22 +83,23 @@ export function Home({ data, status, today, example, filters, onFilters, onOpen 
         </button>
       </div>
 
-      {view.late && (
+      {late && (
         <button
           type="button"
           className={styles.atraso}
-          onClick={() => onFilters({ month: view.late!.month, paid: false, query: '', personId: '', bankId: '' })}
+          onClick={() => onFilters({ month: late.month, paid: false, query: '', personId: '', bankId: '' })}
         >
-          {formatCents(view.late.total)} em atraso ›
+          {formatCents(late.total)} em atraso ›
         </button>
       )}
 
       <div className={styles.abas}>
-        {([false, true] as const).map((paid) => (
-          <button key={String(paid)} type="button" aria-pressed={filters.paid === paid} onClick={() => onFilters({ paid })}>
-            {paid ? `Pagos (${view.paidCount})` : `Em aberto (${view.openCount})`}
-          </button>
-        ))}
+        <button type="button" aria-pressed={!filters.paid} onClick={() => onFilters({ paid: false })}>
+          Em aberto ({view.openCount})
+        </button>
+        <button type="button" aria-pressed={filters.paid} onClick={() => onFilters({ paid: true })}>
+          Pagos ({view.paidCount})
+        </button>
       </div>
 
       <div className={styles.busca}>
@@ -126,7 +128,7 @@ export function Home({ data, status, today, example, filters, onFilters, onOpen 
       )}
 
       <main className={styles.lista}>
-        {data.banks.length === 0 ? (
+        {data.banks.length === 0 && (
           <div className={styles.aviso}>
             <strong>Cadastre um banco para começar</strong>
             <p>Os dados ficam só neste aparelho. Se limpar o navegador ou perder o aparelho, eles se perdem.</p>
@@ -134,9 +136,8 @@ export function Home({ data, status, today, example, filters, onFilters, onOpen 
               Cadastrar banco
             </button>
           </div>
-        ) : (
-          view.rows.length === 0 && <p className={styles.vazio}>Nada por aqui.</p>
         )}
+        {data.banks.length > 0 && view.rows.length === 0 && <p className={styles.vazio}>Nada por aqui.</p>}
         <ul>
           {view.rows.map((row) => (
             <li key={row.id}>

@@ -9,7 +9,7 @@ export interface Repository {
 const STORE = 'app'
 const KEY = 'data'
 
-function open(name: string): Promise<IDBDatabase> {
+function openDatabase(name: string): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
     const request = indexedDB.open(name, 1)
     request.onupgradeneeded = () => request.result.createObjectStore(STORE)
@@ -18,34 +18,41 @@ function open(name: string): Promise<IDBDatabase> {
   })
 }
 
-async function run<T>(name: string, mode: IDBTransactionMode, action: (store: IDBObjectStore) => IDBRequest<T>) {
-  const db = await open(name)
-  try {
-    return await new Promise<T>((resolve, reject) => {
-      const transaction = db.transaction(STORE, mode)
-      const request = action(transaction.objectStore(STORE))
-      // Só vale como gravado quando a transação termina.
-      transaction.oncomplete = () => resolve(request.result)
-      transaction.onabort = () => reject(transaction.error)
-    })
-  } finally {
-    db.close()
-  }
+async function read(name: string): Promise<AppData | undefined> {
+  const database = await openDatabase(name)
+  return new Promise((resolve, reject) => {
+    const transaction = database.transaction(STORE, 'readonly')
+    const request = transaction.objectStore(STORE).get(KEY)
+    transaction.oncomplete = () => resolve(request.result)
+    transaction.onabort = () => reject(transaction.error)
+    database.close()
+  })
+}
+
+async function write(name: string, data: AppData): Promise<void> {
+  const database = await openDatabase(name)
+  return new Promise((resolve, reject) => {
+    const transaction = database.transaction(STORE, 'readwrite')
+    transaction.objectStore(STORE).put(data, KEY)
+    // Só vale como gravado quando a transação termina.
+    transaction.oncomplete = () => resolve()
+    transaction.onabort = () => reject(transaction.error)
+    // O banco só fecha de fato depois que a transação acaba.
+    database.close()
+  })
 }
 
 /** Armazenamento no próprio aparelho. */
 export function localRepository(name = 'quitai'): Repository {
   return {
     async load() {
-      const data = await run<AppData | undefined>(name, 'readonly', (s) => s.get(KEY))
+      const data = await read(name)
       if (data === undefined) return null
       // Dados de um formato desconhecido não podem ser sobrescritos.
       if (data.version !== DATA_VERSION) throw new Error(`Versão de dados desconhecida: ${data.version}`)
       return data
     },
-    async save(data) {
-      await run(name, 'readwrite', (s) => s.put(data, KEY))
-    },
+    save: (data) => write(name, data),
   }
 }
 
@@ -53,8 +60,10 @@ export function localRepository(name = 'quitai'): Repository {
 export function memoryRepository(initial: AppData | null = null): Repository {
   let stored = initial
   return {
-    load: async () => stored,
-    save: async (data) => {
+    async load() {
+      return stored
+    },
+    async save(data) {
       stored = data
     },
   }

@@ -32,14 +32,24 @@ export function useAppData(repository: Repository) {
   useEffect(() => {
     if (!data || data === persisted.current) return
     persisted.current = data
-    const turn = ++latest.current
+    latest.current += 1
+    const turn = latest.current
     setStatus('saving')
-    const finish = (result: SaveStatus) => turn === latest.current && setStatus(result)
+
+    async function save(previous: Promise<void>, toSave: AppData) {
+      await previous
+      let result: SaveStatus = 'saved'
+      try {
+        await repository.save(toSave)
+      } catch {
+        result = 'error'
+      }
+      // Só a gravação mais recente muda o aviso.
+      if (turn === latest.current) setStatus(result)
+    }
+
     // Em fila, para uma gravação antiga nunca passar por cima de uma nova.
-    queue.current = queue.current.then(() => repository.save(data)).then(
-      () => void finish('saved'),
-      () => void finish('error'),
-    )
+    queue.current = save(queue.current, data)
   }, [data, repository])
 
   const update = useCallback((change: (data: AppData) => AppData) => setData((d) => d && change(d)), [])
