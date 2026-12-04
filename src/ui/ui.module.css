@@ -1,0 +1,36 @@
+.botao,
+.primario,
+.chip,
+.icone {
+  min-height: 44px;
+  border: 0;
+  border-radius: 14px;
+  font-weight: 700;
+}
+
+.botao {
+  padding: 0 14px;
+  background: var(--botao);
+}
+
+.primario {
+  min-height: 56px;
+  background: var(--destaque);
+  color: var(--fundo);
+  font-weight: 800;
+}
+
+.chip {
+  padding: 0 8px;
+  border: 2px solid;
+  overflow-wrap: anywhere;
+}
+
+.icone {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  flex-shrink: 0;
+  background: transparent;
+}

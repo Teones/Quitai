@@ -1,7 +1,15 @@
 :root {
-  --fundo: #12151b;
-  --texto: #ffffff;
-  --verde: #3ddc84;
+  --fundo: #0f1115;
+  --cartao: #1a1d25;
+  --botao: #2a2f3b;
+  --texto: #f2f3f7;
+  --suave: #a3a9b8;
+  --destaque: #8fa2ff;
+  --ok: #6fd39b;
+  --alerta: #ffb347;
+  --atraso: #f2c14e;
+  --erro: #ff8a80;
+  --largura: 480px;
 
   color-scheme: dark;
   font-family: 'Manrope Variable', system-ui, sans-serif;
@@ -15,4 +23,34 @@
 
 body {
   margin: 0;
+}
+
+#root {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: var(--largura);
+  height: 100dvh;
+  margin: 0 auto;
+}
+
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+input::placeholder {
+  color: #7e8494;
+}
+
+.mensagem {
+  margin: auto;
+  padding: 24px;
+  text-align: center;
+  color: var(--suave);
 }
