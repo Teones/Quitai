@@ -1,0 +1,82 @@
+.barra {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 8px 16px 16px;
+  padding: 12px 14px;
+  border-radius: 18px;
+  background: var(--botao);
+}
+
+.resumo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.resumo span {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  overflow-wrap: anywhere;
+}
+
+.resumo strong {
+  font-size: 22px;
+}
+
+.resumo small {
+  font-size: 12px;
+  color: var(--suave);
+}
+
+.cancelar {
+  min-height: 48px;
+  padding: 0 14px;
+  border: 0;
+  background: transparent;
+  font-weight: 700;
+}
+
+.acoes {
+  display: flex;
+  gap: 8px;
+}
+
+.abater,
+.pagar {
+  flex: 1;
+  min-height: 48px;
+  border-radius: 14px;
+  font-weight: 700;
+}
+
+.abater {
+  border: 2px solid var(--destaque);
+  background: transparent;
+}
+
+.pagar {
+  border: 0;
+  background: var(--destaque);
+  color: var(--fundo);
+}
+
+.valor {
+  flex: 1;
+  min-width: 0;
+  min-height: 48px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--fundo);
+}
+
+.confirmar {
+  padding: 0 14px;
+}
+
+.mensagem {
+  font-size: 13px;
+}

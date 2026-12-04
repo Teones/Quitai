@@ -2,17 +2,21 @@ import { useCallback, useState } from 'react'
 import type { AppData } from '../data/appData.ts'
 import type { Status } from '../data/status.ts'
 import { addMonths, monthLabel, type IsoDate } from '../domain/dates.ts'
-import { formatCents } from '../domain/money.ts'
+import { entriesIn } from '../domain/invoice.ts'
+import { formatCents, type Cents } from '../domain/money.ts'
+import { abate, markPaid, removePayment, reopen, type AccountRef } from '../domain/payments.ts'
+import { isPaid, type Purchase, type Scope } from '../domain/purchase.ts'
 import ui from '../ui/ui.module.css'
+import { deletePurchase } from './actions.ts'
 import { FilterSheet } from './FilterSheet.tsx'
 import styles from './Home.module.css'
-import { homeView, type HomeFilters } from './homeView.ts'
+import { homeView, type HomeFilters, type Row } from './homeView.ts'
 import type { Editing } from './PurchaseEditor.tsx'
+import { PurchaseList } from './PurchaseList.tsx'
 import { PurchaseSheet } from './PurchaseSheet.tsx'
+import { SelectionBar } from './SelectionBar.tsx'
 
 export type SubScreen = 'settings' | 'newBank' | 'new' | 'simulate'
-
-type Row = ReturnType<typeof homeView>['rows'][number]
 
 interface Props {
   data: AppData
@@ -22,17 +26,81 @@ interface Props {
   onFilters: (change: Partial<HomeFilters>) => void
   onOpen: (screen: SubScreen) => void
   onEdit: (editing: Editing) => void
+  /** Grava as compras alteradas, com a opção de desfazer. */
+  onPurchases: (purchases: Purchase[], text: string) => void
+  onClearUndo: () => void
 }
 
-export function Home({ data, status, today, filters, onFilters, onOpen, onEdit }: Props) {
+export function Home({ data, status, today, filters, onFilters, onOpen, onEdit, onPurchases, onClearUndo }: Props) {
   const [sheet, setSheet] = useState(false)
   const closeSheet = useCallback(() => setSheet(false), [])
-  const [menu, setMenu] = useState<Row | null>(null)
+  const [menu, setMenu] = useState<AccountRef | null>(null)
   const closeMenu = useCallback(() => setMenu(null), [])
+  const [selected, setSelected] = useState<string[]>([])
+  const [abateOpen, setAbateOpen] = useState(false)
+
   const view = homeView(data, filters, today)
   const late = view.late
   const person = data.people.find((p) => p.id === filters.personId)
   const bank = data.banks.find((b) => b.id === filters.bankId)
+  const picked = view.rows.filter((r) => selected.includes(r.id))
+  const menuEntry = entriesIn(data.purchases, view.month).find(
+    (e) => menu && e.purchaseId === menu.purchaseId && e.key === menu.key && e.personId === menu.personId,
+  )
+
+  function clearSelection() {
+    setSelected([])
+    setAbateOpen(false)
+  }
+
+  /** Mudar filtro, busca, aba ou fatura limpa a seleção. */
+  function changeFilters(change: Partial<HomeFilters>) {
+    clearSelection()
+    if (change.month !== undefined) onClearUndo()
+    onFilters(change)
+  }
+
+  function toggle(row: Row) {
+    onClearUndo()
+    setAbateOpen(false)
+    if (selected.includes(row.id)) setSelected(selected.filter((id) => id !== row.id))
+    else setSelected([...selected, row.id])
+  }
+
+  function openMenu(row: Row) {
+    onClearUndo()
+    setMenu(row.account)
+  }
+
+  function change(purchases: Purchase[], text: string) {
+    clearSelection()
+    onPurchases(purchases, text)
+  }
+
+  function payOrReopen(accounts: AccountRef[], isPaidAlready: boolean) {
+    if (isPaidAlready) change(reopen(data.purchases, accounts), 'Reaberto')
+    else change(markPaid(data.purchases, accounts, today), 'Pagamento marcado')
+  }
+
+  function abateAccount(account: AccountRef, cents: Cents) {
+    change(abate(data.purchases, account, cents, today), `Abatido ${formatCents(cents)}`)
+  }
+
+  function abateFromMenu(account: AccountRef) {
+    setMenu(null)
+    onFilters({ paid: false })
+    setSelected([`${account.purchaseId}/${account.key}/${account.personId}`])
+    setAbateOpen(true)
+  }
+
+  function removeFromHistory(account: AccountRef, index: number) {
+    change(removePayment(data.purchases, account, index), 'Abatimento removido')
+  }
+
+  function remove(account: AccountRef, scope: Scope) {
+    setMenu(null)
+    change(deletePurchase(data.purchases, account.purchaseId, account.key, scope), 'Compra excluída')
+  }
 
   return (
     <>
@@ -53,7 +121,7 @@ export function Home({ data, status, today, filters, onFilters, onOpen, onEdit }
       </header>
 
       <nav className={styles.fatura}>
-        <button type="button" className={styles.seta} aria-label="Fatura anterior" onClick={() => onFilters({ month: addMonths(view.month, -1) })}>
+        <button type="button" className={styles.seta} aria-label="Fatura anterior" onClick={() => changeFilters({ month: addMonths(view.month, -1) })}>
           ‹
         </button>
         <div className={styles.mes}>
@@ -61,12 +129,12 @@ export function Home({ data, status, today, filters, onFilters, onOpen, onEdit }
           {view.isCurrent ? (
             <span className={styles.selo}>ATUAL</span>
           ) : (
-            <button type="button" className={styles.voltar} onClick={() => onFilters({ month: null })}>
+            <button type="button" className={styles.voltar} onClick={() => changeFilters({ month: null })}>
               Voltar pra atual
             </button>
           )}
         </div>
-        <button type="button" className={styles.seta} aria-label="Próxima fatura" onClick={() => onFilters({ month: addMonths(view.month, 1) })}>
+        <button type="button" className={styles.seta} aria-label="Próxima fatura" onClick={() => changeFilters({ month: addMonths(view.month, 1) })}>
           ›
         </button>
       </nav>
@@ -86,23 +154,23 @@ export function Home({ data, status, today, filters, onFilters, onOpen, onEdit }
         <button
           type="button"
           className={styles.atraso}
-          onClick={() => onFilters({ month: late.month, paid: false, query: '', personId: '', bankId: '' })}
+          onClick={() => changeFilters({ month: late.month, paid: false, query: '', personId: '', bankId: '' })}
         >
           {formatCents(late.total)} em atraso ›
         </button>
       )}
 
       <div className={styles.abas}>
-        <button type="button" aria-pressed={!filters.paid} onClick={() => onFilters({ paid: false })}>
+        <button type="button" aria-pressed={!filters.paid} onClick={() => changeFilters({ paid: false })}>
           Em aberto ({view.openCount})
         </button>
-        <button type="button" aria-pressed={filters.paid} onClick={() => onFilters({ paid: true })}>
+        <button type="button" aria-pressed={filters.paid} onClick={() => changeFilters({ paid: true })}>
           Pagos ({view.paidCount})
         </button>
       </div>
 
       <div className={styles.busca}>
-        <input type="search" aria-label="Buscar compra" placeholder="Buscar compra" value={filters.query} onChange={(e) => onFilters({ query: e.target.value })} />
+        <input type="search" aria-label="Buscar compra" placeholder="Buscar compra" value={filters.query} onChange={(e) => changeFilters({ query: e.target.value })} />
         <button type="button" className={ui.botao} onClick={() => setSheet(true)}>
           Filtros{filters.personId || filters.bankId ? ' •' : ''}
         </button>
@@ -114,12 +182,12 @@ export function Home({ data, status, today, filters, onFilters, onOpen, onEdit }
             {view.rows.length} resultado(s) · {formatCents(view.filteredTotal)}
           </span>
           {person && (
-            <button type="button" style={{ borderColor: person.color }} aria-label={`Remover filtro ${person.name}`} onClick={() => onFilters({ personId: '' })}>
+            <button type="button" style={{ borderColor: person.color }} aria-label={`Remover filtro ${person.name}`} onClick={() => changeFilters({ personId: '' })}>
               {person.name} ✕
             </button>
           )}
           {bank && (
-            <button type="button" style={{ borderColor: bank.color }} aria-label={`Remover filtro ${bank.name}`} onClick={() => onFilters({ bankId: '' })}>
+            <button type="button" style={{ borderColor: bank.color }} aria-label={`Remover filtro ${bank.name}`} onClick={() => changeFilters({ bankId: '' })}>
               {bank.name} ✕
             </button>
           )}
@@ -137,38 +205,42 @@ export function Home({ data, status, today, filters, onFilters, onOpen, onEdit }
           </div>
         )}
         {data.banks.length > 0 && view.rows.length === 0 && <p className={styles.vazio}>Nada por aqui.</p>}
-        <ul>
-          {view.rows.map((row) => (
-            <li key={row.id}>
-              <span className={styles.marca} style={{ background: row.color }} />
-              <div>
-                <strong>{row.name}</strong>
-                <span>
-                  <span style={{ color: row.color }}>{row.person}</span> · {row.details}
-                  {row.late && <em> · atrasada</em>}
-                </span>
-              </div>
-              <strong>{formatCents(row.value)}</strong>
-              <button type="button" className={styles.opcoes} aria-label={`Opções de ${row.name}`} onClick={() => setMenu(row)}>
-                ⋮
-              </button>
-            </li>
-          ))}
-        </ul>
+        <PurchaseList rows={view.rows} selected={selected} onToggle={toggle} onMenu={openMenu} />
       </main>
 
-      <footer className={styles.rodape}>
-        <button type="button" className={ui.primario} onClick={() => onOpen('new')}>
-          + Novo gasto
-        </button>
-      </footer>
+      {picked.length === 0 && (
+        <footer className={styles.rodape}>
+          <button type="button" className={ui.primario} onClick={() => onOpen('new')}>
+            + Novo gasto
+          </button>
+        </footer>
+      )}
+      {picked.length > 0 && (
+        <SelectionBar
+          key={picked.map((r) => r.id).join()}
+          rows={picked}
+          paidView={filters.paid}
+          abateOpen={abateOpen}
+          onToggleAbate={() => setAbateOpen(!abateOpen)}
+          onPay={() => payOrReopen(picked.map((r) => r.account), filters.paid)}
+          onAbate={(cents) => abateAccount(picked[0].account, cents)}
+          onCancel={clearSelection}
+        />
+      )}
 
-      {sheet && <FilterSheet data={data} filters={filters} onChange={onFilters} onClose={closeSheet} />}
-      {menu && (
+      {sheet && <FilterSheet data={data} filters={filters} onChange={changeFilters} onClose={closeSheet} />}
+      {menuEntry && (
         <PurchaseSheet
-          name={menu.name}
-          info={`${menu.person} · ${menu.details} · ${formatCents(menu.value)}`}
-          onEdit={() => onEdit({ purchaseId: menu.purchaseId, key: menu.key })}
+          data={data}
+          entry={menuEntry}
+          onEdit={() => onEdit({ purchaseId: menuEntry.purchaseId, key: menuEntry.key })}
+          onAbate={() => abateFromMenu(menuEntry)}
+          onPayOrReopen={() => {
+            setMenu(null)
+            payOrReopen([menuEntry], isPaid(menuEntry.share))
+          }}
+          onRemovePayment={(index) => removeFromHistory(menuEntry, index)}
+          onDelete={(scope) => remove(menuEntry, scope)}
           onClose={closeMenu}
         />
       )}

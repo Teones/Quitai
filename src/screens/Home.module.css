@@ -173,52 +173,6 @@
   list-style: none;
 }
 
-.opcoes {
-  width: 44px;
-  align-self: stretch;
-  flex-shrink: 0;
-  border: 0;
-  background: transparent;
-  color: var(--suave);
-  font-size: 22px !important;
-}
-
-.lista li {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 64px;
-  padding: 8px 0 8px 12px;
-  border-radius: 16px;
-  background: var(--cartao);
-}
-
-.marca {
-  width: 6px;
-  align-self: stretch;
-  border-radius: 3px;
-}
-
-.lista li div {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  overflow-wrap: anywhere;
-}
-
-.lista li div > span {
-  font-size: 12px;
-  color: var(--suave);
-}
-
-.lista em {
-  color: var(--atraso);
-  font-style: normal;
-  font-weight: 700;
-}
-
 .vazio {
   padding: 24px;
   margin: 0;

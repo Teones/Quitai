@@ -37,8 +37,7 @@ function toRow(data: AppData, entry: Entry, late: boolean) {
   const person = data.people.find((p) => p.id === entry.personId)
   return {
     id: accountId(entry),
-    purchaseId: entry.purchaseId,
-    key: entry.key,
+    account: { purchaseId: entry.purchaseId, key: entry.key, personId: entry.personId },
     name: entry.name,
     person: person?.name ?? '?',
     color: person?.color ?? '#A3A9B8',
@@ -54,6 +53,8 @@ function lateWarning(late: Entry[], onCurrent: boolean) {
   const oldest = late.map((e) => e.invoice).sort()[0]
   return { total: entriesTotal(late), month: oldest }
 }
+
+export type Row = ReturnType<typeof toRow>
 
 export function homeView(data: AppData, filters: HomeFilters, today: IsoDate) {
   const current = currentInvoice(data.banks, today)

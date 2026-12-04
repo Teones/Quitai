@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 import type { AppData } from './data/appData.ts'
 import type { Repository } from './data/repository.ts'
 import { statusLabel } from './data/status.ts'
@@ -6,11 +6,20 @@ import { useAppData } from './data/useAppData.ts'
 import { useToday } from './data/useToday.ts'
 import { currentInvoice } from './domain/cycle.ts'
 import type { Month } from './domain/dates.ts'
+import type { Purchase } from './domain/purchase.ts'
 import { ComingSoon } from './screens/ComingSoon.tsx'
 import { Home, type SubScreen } from './screens/Home.tsx'
 import { noFilters, type HomeFilters } from './screens/homeView.ts'
 import { PurchaseEditor, type Editing } from './screens/PurchaseEditor.tsx'
 import { Settings } from './screens/Settings.tsx'
+import { UndoToast } from './ui/UndoToast.tsx'
+
+interface Undo {
+  id: number
+  text: string
+  /** As compras como estavam antes. */
+  previous: Purchase[]
+}
 
 export function App({ repository, example = false }: { repository: Repository; example?: boolean }) {
   const { data, update, status, loadFailed } = useAppData(repository)
@@ -18,6 +27,8 @@ export function App({ repository, example = false }: { repository: Repository; e
   const [screen, setScreen] = useState<SubScreen | null>(null)
   const [filters, setFilters] = useState<HomeFilters>(noFilters)
   const [editing, setEditing] = useState<Editing | null>(null)
+  const [undo, setUndo] = useState<Undo | null>(null)
+  const clearUndo = useCallback(() => setUndo(null), [])
 
   if (loadFailed) {
     return (
@@ -34,7 +45,29 @@ export function App({ repository, example = false }: { repository: Repository; e
     setEditing(null)
   }
 
+  function openScreen(next: SubScreen) {
+    clearUndo()
+    setScreen(next)
+  }
+
+  function openEditor(next: Editing) {
+    clearUndo()
+    setEditing(next)
+  }
+
+  function changePurchases(purchases: Purchase[], text: string) {
+    setUndo({ id: Date.now(), text, previous: data!.purchases })
+    update((d) => ({ ...d, purchases }))
+  }
+
+  function undoLast(last: Undo) {
+    update((d) => ({ ...d, purchases: last.previous }))
+    clearUndo()
+  }
+
   function changeSettings(next: AppData) {
+    // Desfazer depois disto poderia trazer uma compra de quem foi removido.
+    clearUndo()
     update(() => next)
     // Um filtro não pode apontar para quem foi removido.
     setFilters((f) => {
@@ -45,7 +78,7 @@ export function App({ repository, example = false }: { repository: Repository; e
   }
 
   function savePurchase(next: AppData, invoice: Month) {
-    update(() => next)
+    changePurchases(next.purchases, editing ? 'Compra alterada' : 'Gasto salvo')
     // Mostra a fatura onde a compra entrou.
     const month = invoice === currentInvoice(next.banks, today) ? null : invoice
     setFilters((f) => ({ ...f, month, paid: false }))
@@ -70,14 +103,19 @@ export function App({ repository, example = false }: { repository: Repository; e
   if (screen === 'simulate') return <ComingSoon title="Quanto pagar?" onBack={back} />
 
   return (
-    <Home
-      data={data}
-      status={label}
-      today={today}
-      filters={filters}
-      onFilters={(change) => setFilters((f) => ({ ...f, ...change }))}
-      onOpen={setScreen}
-      onEdit={setEditing}
-    />
+    <>
+      <Home
+        data={data}
+        status={label}
+        today={today}
+        filters={filters}
+        onFilters={(change) => setFilters((f) => ({ ...f, ...change }))}
+        onOpen={openScreen}
+        onEdit={openEditor}
+        onPurchases={changePurchases}
+        onClearUndo={clearUndo}
+      />
+      {undo && <UndoToast key={undo.id} text={undo.text} onUndo={() => undoLast(undo)} onDismiss={clearUndo} />}
+    </>
   )
 }

@@ -4,14 +4,61 @@
   overflow-wrap: anywhere;
 }
 
-.opcao {
+.atencao {
+  font-size: 13px;
+  color: var(--atraso);
+}
+
+.opcao,
+.principal,
+.perigo,
+.excluir {
   display: flex;
+  flex-shrink: 0;
   align-items: center;
-  gap: 10px;
-  min-height: 52px;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
   padding: 0 14px;
   border: 0;
   border-radius: 14px;
-  background: var(--botao);
   font-weight: 700;
+}
+
+.opcao {
+  background: var(--botao);
+}
+
+.principal {
+  background: var(--destaque);
+  color: var(--fundo) !important;
+}
+
+.perigo {
+  background: var(--erro);
+  color: var(--fundo) !important;
+}
+
+.excluir {
+  background: transparent;
+  color: var(--erro) !important;
+}
+
+.abatimento {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-top: 1px solid #2f3441;
+  font-size: 14px;
+}
+
+.abatimento span {
+  flex: 1;
+}
+
+.abatimento button {
+  min-height: 44px;
+  border: 0;
+  background: transparent;
+  color: var(--erro);
 }
