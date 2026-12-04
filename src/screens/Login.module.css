@@ -123,3 +123,19 @@
   color: var(--fundo) !important;
   font-weight: 700;
 }
+
+.excluir,
+.privacidade {
+  min-height: 44px;
+  border: 0;
+  background: transparent;
+  font-weight: 700;
+}
+
+.excluir {
+  color: var(--erro) !important;
+}
+
+.privacidade {
+  color: var(--destaque) !important;
+}

@@ -33,9 +33,10 @@ interface Props {
   account: Account
   /** Sai da conta; devolve false se há algo por enviar. */
   onLeave: (discardUnsent: boolean) => Promise<boolean>
+  onDelete?: () => Promise<void>
 }
 
-export function Screens({ data, update, status, account, onLeave }: Props) {
+export function Screens({ data, update, status, account, onLeave, onDelete }: Props) {
   const cloud = account.user !== null
   const today = useToday()
   const [screen, setScreen] = useState<SubScreen | null>(null)
@@ -109,6 +110,7 @@ export function Screens({ data, update, status, account, onLeave }: Props) {
         status={status}
         account={account}
         onLeave={onLeave}
+        onDelete={onDelete}
         today={today}
         startWithBank={screen === 'newBank'}
         onChange={changeSettings}

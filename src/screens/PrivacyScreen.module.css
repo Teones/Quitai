@@ -1,0 +1,19 @@
+.texto {
+  overflow-wrap: anywhere;
+}
+
+.texto h2 {
+  margin: 8px 0 0;
+  font-size: 16px;
+}
+
+.texto p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--suave);
+}
+
+.texto a {
+  color: var(--destaque);
+}

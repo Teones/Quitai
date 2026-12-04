@@ -1,6 +1,6 @@
 import type { Account } from './account/useAccount.ts'
 import type { OpenCloud } from './cloud/cloudStore.ts'
-import { abandonAccount, leaveAccount } from './cloud/leave.ts'
+import { abandonAccount, deleteAccount, leaveAccount } from './cloud/leave.ts'
 import { moveCase } from './cloud/move.ts'
 import { useCloudData } from './cloud/useCloudData.ts'
 import { useDeviceData } from './cloud/useDeviceData.ts'
@@ -66,6 +66,7 @@ export function CloudSource({ userId, open, repository, account }: Props) {
       status={cloudLabel(status)}
       account={account}
       onLeave={(discardUnsent) => leaveAccount(store, account.signOut, discardUnsent)}
+      onDelete={() => deleteAccount(store, account)}
     />
   )
 }

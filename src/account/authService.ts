@@ -9,4 +9,8 @@ export interface AuthService {
   subscribe(listener: (user: User | null) => void): () => void
   signIn(): Promise<void>
   signOut(): Promise<void>
+  /** Pede o login de novo na mesma conta; o Google exige isso antes de excluir. */
+  confirmIdentity(): Promise<void>
+  /** Apaga o usuário do Authentication. */
+  deleteUser(): Promise<void>
 }

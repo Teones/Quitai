@@ -13,6 +13,8 @@ export interface CloudStore {
   write(changes: Changes): Promise<void>
   /** Termina quando não há mais nada por enviar. */
   waitUntilSent(): Promise<void>
+  /** Apaga na nuvem tudo o que é da conta; precisa de internet. */
+  deleteAll(): Promise<void>
   /** Fecha o banco e apaga a cópia da conta no aparelho. */
   erase(): Promise<void>
 }

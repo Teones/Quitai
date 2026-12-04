@@ -12,6 +12,8 @@ import { DataSection } from './DataSection.tsx'
 import { ItemEditor } from './ItemEditor.tsx'
 import { ItemRow } from './ItemRow.tsx'
 import { openForm, type ItemForm, type Kind } from './itemForm.ts'
+import loginStyles from './Login.module.css'
+import { PrivacyScreen } from './PrivacyScreen.tsx'
 import { saveBackup } from './saveBackup.ts'
 import styles from './Settings.module.css'
 
@@ -20,6 +22,7 @@ interface Props {
   status: Status
   account: Account
   onLeave: (discardUnsent: boolean) => Promise<boolean>
+  onDelete?: () => Promise<void>
   today: IsoDate
   /** Abre direto o cadastro de um banco novo. */
   startWithBank: boolean
@@ -43,9 +46,11 @@ function bankInfo(bank: Bank) {
   return `Fecha dia ${bank.cycle.closingDay} · vence dia ${bank.cycle.dueDay}`
 }
 
-export function Settings({ data, status, account, onLeave, today, startWithBank, onChange, onRestore, onBack }: Props) {
+export function Settings({ data, status, account, onLeave, onDelete, today, startWithBank, onChange, onRestore, onBack }: Props) {
   const [form, setForm] = useState<ItemForm | null>(() => (startWithBank ? openForm(data, 'bank') : null))
   const [tolerance, setTolerance] = useState(() => toText(data.tolerance))
+
+  const [privacy, setPrivacy] = useState(false)
 
   function changeTolerance(text: string) {
     setTolerance(text)
@@ -57,6 +62,8 @@ export function Settings({ data, status, account, onLeave, today, startWithBank,
     setTolerance(toText(next.tolerance))
     onRestore(next)
   }
+
+  if (privacy) return <PrivacyScreen onBack={() => setPrivacy(false)} />
 
   if (form) {
     return (
@@ -111,7 +118,10 @@ export function Settings({ data, status, account, onLeave, today, startWithBank,
 
         <DataSection data={data} cloud={account.user !== null} today={today} onRestore={restore} />
 
-        <AccountSection account={account} status={status} onLeave={onLeave} onBackup={() => saveBackup(data, today)} />
+        <AccountSection account={account} status={status} onLeave={onLeave} onDelete={onDelete} onBackup={() => saveBackup(data, today)} />
+        <button type="button" className={loginStyles.privacidade} onClick={() => setPrivacy(true)}>
+          Privacidade
+        </button>
       </main>
     </>
   )

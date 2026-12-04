@@ -1,4 +1,13 @@
-import { connectAuthEmulator, getAuth, GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut } from 'firebase/auth'
+import {
+  connectAuthEmulator,
+  deleteUser,
+  getAuth,
+  GoogleAuthProvider,
+  onAuthStateChanged,
+  reauthenticateWithPopup,
+  signInWithPopup,
+  signOut,
+} from 'firebase/auth'
 import type { AuthService } from './authService.ts'
 import { getFirebaseApp } from './firebaseApp.ts'
 
@@ -23,5 +32,9 @@ export function createAuthService(): AuthService {
       await signInWithPopup(auth, provider)
     },
     signOut: () => signOut(auth),
+    async confirmIdentity() {
+      await reauthenticateWithPopup(auth.currentUser!, provider)
+    },
+    deleteUser: () => deleteUser(auth.currentUser!),
   }
 }

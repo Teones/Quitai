@@ -2,7 +2,9 @@ import {
   clearIndexedDbPersistence,
   collection,
   connectFirestoreEmulator,
+  deleteDoc,
   doc,
+  getDocsFromServer,
   initializeFirestore,
   onSnapshot,
   persistentLocalCache,
@@ -78,6 +80,14 @@ function write(db: Firestore, userId: string, changes: Changes): Promise<void> {
   return Promise.all(commits).then(() => undefined)
 }
 
+async function deleteAll(db: Firestore, userId: string) {
+  // A lista vem do servidor: a cópia no aparelho pode estar incompleta.
+  const purchases = await getDocsFromServer(collection(db, 'users', userId, 'purchases'))
+  const remove = purchases.docs.map((d) => d.id)
+  await write(db, userId, { settings: null, put: [], remove })
+  await deleteDoc(doc(db, 'users', userId))
+}
+
 function createStore(db: Firestore, userId: string): CloudStore {
   return {
     subscribe(onData, onError) {
@@ -121,6 +131,7 @@ function createStore(db: Firestore, userId: string): CloudStore {
     },
     write: (changes) => write(db, userId, changes),
     waitUntilSent: () => waitForPendingWrites(db),
+    deleteAll: () => deleteAll(db, userId),
     erase: () => erase(db),
   }
 }

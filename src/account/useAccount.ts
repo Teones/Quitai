@@ -73,7 +73,16 @@ export function useAccount(load: LoadAuth) {
     await service.signOut()
   }
 
-  return { available: load !== null, state, user, localOnly, busy, message, signIn, signOut, chooseLocal }
+  async function confirmIdentity() {
+    await service?.confirmIdentity()
+  }
+
+  async function deleteUser() {
+    localStorage.removeItem(LOCAL_ONLY)
+    await service?.deleteUser()
+  }
+
+  return { available: load !== null, state, user, localOnly, busy, message, signIn, signOut, chooseLocal, confirmIdentity, deleteUser }
 }
 
 export type Account = ReturnType<typeof useAccount>
