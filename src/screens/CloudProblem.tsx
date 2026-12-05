@@ -1,3 +1,4 @@
+import { Logo } from '../ui/Logo.tsx'
 import ui from '../ui/ui.module.css'
 import styles from './Login.module.css'
 
@@ -5,6 +6,7 @@ import styles from './Login.module.css'
 export function CloudProblem({ text, onLeave }: { text: string; onLeave: () => void }) {
   return (
     <main className={`${styles.entrada} rolagem`}>
+      <Logo size="media" />
       <p role="alert">{text}</p>
       <button type="button" className={ui.primario} onClick={() => location.reload()}>
         Tentar de novo

@@ -4,6 +4,7 @@ import { moveCase } from '../cloud/move.ts'
 import type { AppData } from '../data/appData.ts'
 import { summary } from '../data/backup.ts'
 import { useToday } from '../data/useToday.ts'
+import { Logo } from '../ui/Logo.tsx'
 import ui from '../ui/ui.module.css'
 import styles from './Login.module.css'
 import { MoveConfirm } from './MoveConfirm.tsx'
@@ -68,6 +69,7 @@ export function MoveData({ device, account, synced, store, onSend, onClearDevice
   if (step === 'sending' || arrived) {
     return (
       <main className={`${styles.entrada} rolagem`}>
+        <Logo size="media" />
         <p role="status">Enviando os dados deste aparelho…</p>
         <span className={styles.aviso}>Se a internet estiver fraca, pode demorar. Eles só saem do aparelho depois de chegarem à nuvem.</span>
       </main>
@@ -103,6 +105,7 @@ export function MoveData({ device, account, synced, store, onSend, onClearDevice
   if (!synced) {
     return (
       <main className={`${styles.entrada} rolagem`}>
+        <Logo size="media" />
         <p role="status">Esperando a internet para ver o que há na conta.</p>
         {cancelButton}
       </main>
@@ -111,6 +114,7 @@ export function MoveData({ device, account, synced, store, onSend, onClearDevice
 
   return (
     <main className={`${styles.entrada} rolagem`}>
+      <Logo size="media" />
       <h1>{situation === 'send' ? 'Enviar para a conta?' : 'Qual fica?'}</h1>
       <p>Este aparelho tem {summary(device)}.</p>
       {situation === 'choose' && <p>A conta já tem {summary(account)}. Os dois não são juntados.</p>}

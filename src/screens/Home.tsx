@@ -6,6 +6,7 @@ import { entriesIn } from '../domain/invoice.ts'
 import { formatCents, type Cents } from '../domain/money.ts'
 import { abate, markPaid, removePayment, reopen, type AccountRef } from '../domain/payments.ts'
 import { isPaid, type Purchase, type Scope } from '../domain/purchase.ts'
+import { Logo } from '../ui/Logo.tsx'
 import ui from '../ui/ui.module.css'
 import { deletePurchase } from './actions.ts'
 import { chargeFor } from './charge.ts'
@@ -109,13 +110,13 @@ export function Home({ data, status, cloud, today, filters, onFilters, onOpen, o
   return (
     <>
       <header className={styles.topo}>
-        <div className={styles.titulo}>
-          <h1>Meus gastos</h1>
-          <span role="status" style={{ color: status.color }}>
-            {status.text}
-          </span>
-        </div>
-        <button type="button" className={ui.icone} aria-label="Ajustes do app" onClick={() => onOpen('settings')}>
+        <h1>
+          <Logo size="media" />
+        </h1>
+        <span role="status" style={{ color: status.color }}>
+          {status.text}
+        </span>
+        <button type="button" className={`${ui.icone} ${styles.ajustes}`} aria-label="Ajustes do app" onClick={() => onOpen('settings')}>
           <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
             <path d="M4 7h10M18 7h2M4 17h4M12 17h8" />
             <circle cx="16" cy="7" r="2" />

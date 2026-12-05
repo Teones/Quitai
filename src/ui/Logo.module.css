@@ -1,0 +1,47 @@
+.logo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #ffffff;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.logo img {
+  display: block;
+}
+
+.verde {
+  color: #3ddc84;
+}
+
+.grande {
+  flex-direction: column;
+  gap: 12px;
+  font-size: 44px;
+}
+
+.grande img {
+  width: 128px;
+  height: 128px;
+}
+
+.media {
+  gap: 6px;
+  font-size: 26px;
+}
+
+.media img {
+  width: 32px;
+  height: 32px;
+}
+
+.pequena {
+  gap: 4px;
+  font-size: 18px;
+}
+
+.pequena img {
+  width: 26px;
+  height: 26px;
+}

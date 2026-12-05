@@ -3,6 +3,7 @@ import type { Repository } from './data/repository.ts'
 import { statusLabel } from './data/status.ts'
 import { useAppData } from './data/useAppData.ts'
 import { Screens } from './Screens.tsx'
+import { Waiting } from './ui/Waiting.tsx'
 
 interface Props {
   repository: Repository
@@ -21,6 +22,6 @@ export function LocalSource({ repository, example, account }: Props) {
       </p>
     )
   }
-  if (!data) return <p className="mensagem">Carregando…</p>
+  if (!data) return <Waiting text="Carregando…" />
   return <Screens data={data} update={update} status={statusLabel(status, example)} account={account} onLeave={async () => true} />
 }

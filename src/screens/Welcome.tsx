@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import type { Account } from '../account/useAccount.ts'
+import { Logo } from '../ui/Logo.tsx'
 import { LoginButton } from './LoginButton.tsx'
 import styles from './Login.module.css'
 import { PrivacyScreen } from './PrivacyScreen.tsx'
@@ -10,9 +11,8 @@ export function Welcome({ account }: { account: Account }) {
 
   return (
     <main className={`${styles.entrada} rolagem`}>
-      <img src="/icone.svg" alt="" width="72" height="72" />
       <h1>
-        quita<span>í</span>
+        <Logo size="grande" />
       </h1>
       <p>Seus cartões organizados, no celular e no PC.</p>
       <LoginButton account={account} />

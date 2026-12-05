@@ -9,6 +9,7 @@ import { cloudLabel } from './data/status.ts'
 import { CloudProblem } from './screens/CloudProblem.tsx'
 import { MoveData } from './screens/MoveData.tsx'
 import { Screens } from './Screens.tsx'
+import { Waiting } from './ui/Waiting.tsx'
 
 interface Props {
   userId: string
@@ -38,7 +39,7 @@ export function CloudSource({ userId, open, repository, account }: Props) {
       />
     )
   }
-  if (!data || !store || device.data === undefined) return <p className="mensagem">Abrindo sua conta…</p>
+  if (!data || !store || device.data === undefined) return <Waiting text="Abrindo sua conta…" />
 
   const local = device.data
   if (local && moveCase(local, data) !== 'nothing') {

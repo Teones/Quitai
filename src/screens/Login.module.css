@@ -25,12 +25,8 @@
 
 .entrada h1 {
   margin: 0;
-  font-size: 34px;
+  font-size: 26px;
   font-weight: 800;
-}
-
-.entrada h1 span {
-  color: #3ddc84;
 }
 
 .entrada p {

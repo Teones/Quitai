@@ -1,3 +1,4 @@
+import { Logo } from '../ui/Logo.tsx'
 import styles from './Login.module.css'
 
 interface Props {
@@ -13,6 +14,7 @@ interface Props {
 export function MoveConfirm({ warning, backupLabel, confirmLabel, onBackup, onConfirm, onBack }: Props) {
   return (
     <main className={`${styles.entrada} rolagem`}>
+      <Logo size="media" />
       <h1>Tem certeza?</h1>
       <p className={styles.atencao}>{warning}</p>
       <button type="button" className={styles.semConta} onClick={onBackup}>
